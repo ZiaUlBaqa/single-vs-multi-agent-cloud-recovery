@@ -60,3 +60,49 @@ Raw data: `results/upstream_all_trials.json`; summary: `results/summary_upstream
 - The DQ values reproduce. The C3 result is a property of the code, not of the model (see above).
 - C3 is faster than C2 here because its two calls run in parallel on truncated context.
 - The wall-clock time is set mostly by the evaluator's 10 calls/min rate limiter, not by inference.
+
+## Ablation, TinyLlama (2026-11-28, 116 trials/condition, 2 h 3 min, 0 call errors)
+Raw data: `results/ablation_tinyllama.jsonl`; summary: `results/summary_tinyllama.md`
+(produced with `analyze.py --reparse`, see below).
+
+| | A0 | A1 | A2 | A3 |
+|---|---|---|---|---|
+| Actions parsed | 2/116 | 114/116 | 112/116 | 98/116 |
+| Mean DQ [95% CI] | 0.405 [0.400, 0.412] | 0.546 [0.526, 0.564] | 0.542 [0.516, 0.566] | 0.507 [0.463, 0.547] |
+| SD DQ | 0.035 | 0.105 | 0.136 | 0.233 |
+| DQ > 0.5 | 2/116 | 88/116 | 79/116 | 84/116 |
+| Mean T2U s [95% CI] | 9.7 [9.3, 10.2] | 9.7 [9.3, 10.1] | 10.8 [10.4, 11.1] | 33.4 [32.3, 34.6] |
+| LLM calls / trial | 1 | 1 | 1 | 3 |
+| Prompt + output tokens / trial | 448 | 448 | 537 | 1781 |
+
+Pairwise (Mann-Whitney U, Holm within metric):
+- A0 vs A1 (default actions removed, same raw text): DQ +0.141 [0.120, 0.160], Cliff's delta 0.91, p < 1e-36.
+- A1 vs A2 (prompt content): DQ -0.004 [-0.035, 0.028], p = 1.0.
+- A2 vs A3 (decomposition): DQ -0.036 [-0.086, 0.012], p = 1.0; T2U +22.7 s [21.5, 23.9], Cliff's delta 1.00.
+
+Interpretation
+- A0 replicates the published C2 (0.405 vs 0.400 in our upstream run; 2/116 actionable vs the paper's 2/115).
+- The low C2 score is an artefact of the upstream parser, which only accepts "-" or "*" bullets after
+  "ACTIONS:". TinyLlama mostly answers with numbered or unlabelled lists, so the parser falls back to
+  fixed default actions that score 0.400. With the same model output and a tolerant parser, DQ rises to 0.546.
+- When the multi-agent pipeline actually generates its actions (A3), it does not score higher than a
+  single call with the same instructions (A2). It is about three times slower and uses about three
+  times the tokens, and its DQ is more variable (SD 0.233 vs 0.136).
+- The published 0.692 for C3 therefore reflects hardcoded actions, not decomposition.
+
+Seeding check: A0 and A1 share prompt and seed; their raw outputs were identical in 116/116 trials,
+so Ollama's seed option makes generation repeatable on this setup.
+
+Parser revision. The first version of the common parser accepted restated telemetry
+("Current deployment: v2.4.0") and copied placeholders ("[action 1]") as actions, which inflated A1-A3
+(e.g. A1 0.547 with 74/116 actionable). The parser now strips an "[action N]:" prefix and drops lines
+whose content comes almost entirely from the incident context. The stored `actions` field in the JSONL
+is from the first version; `analyze.py --reparse` re-extracts actions from the stored raw text. An
+audit of all 1196 dropped lines found 53 distinct strings, all of them telemetry restatements or bare
+placeholders.
+
+Limitations
+- DQ is a keyword and token-overlap score against a single reference sentence (gap G2). A human check
+  of a sample of A2/A3 outputs is still needed before drawing conclusions about quality.
+- One scenario and one 1.1B model. TinyLlama often ignores the requested format, which caps what any
+  prompt design can show.

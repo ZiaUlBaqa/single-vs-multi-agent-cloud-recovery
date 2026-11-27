@@ -107,6 +107,33 @@ RISK: [sentence]"""
 
 CONDITIONS = ("A0", "A1", "A2", "A3")
 BULLET = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+(.*\S)")
+PLACEHOLDER = re.compile(r"^\[\s*action\s*\d\s*\]\s*(?:\([^)]{0,15}\))?\s*:?\s*", re.IGNORECASE)
+LABELLED = re.compile(r"^([^:]{1,40}):(.*)$")
+TOKEN = re.compile(r"[a-z0-9]+")
+CONTEXT_TOKENS = set(TOKEN.findall(CONTEXT.lower()))
+
+
+def _context_share(text):
+    tokens = TOKEN.findall(text.lower())
+    return sum(t in CONTEXT_TOKENS for t in tokens) / len(tokens) if tokens else 1.0
+
+
+def clean_action(line):
+    """Strip a copied "[action N]:" prefix and return None if the rest restates the context.
+
+    A line is a restatement if nearly all of its words come from the incident
+    context, or if it has the form "label: value" with a short label and the
+    value does.
+    """
+    line = PLACEHOLDER.sub("", line).strip()
+    if len(line) <= 5:
+        return None
+    m = LABELLED.match(line)
+    if m and m.group(2).strip() and _context_share(m.group(2)) >= 0.9:
+        return None
+    if _context_share(line) >= 0.9:
+        return None
+    return line
 
 
 def parse_upstream(text):
@@ -127,7 +154,10 @@ def parse_upstream(text):
 
 
 def parse_common(text):
-    """Bulleted or numbered lines after ACTIONS:, or anywhere if the label is missing."""
+    """Bulleted or numbered lines after ACTIONS:, or anywhere if the label is missing.
+
+    Placeholders copied from the prompt and restated telemetry are discarded.
+    """
     if not text:
         return [], "empty"
     body = re.split(r"ACTIONS?\s*:", text, maxsplit=1, flags=re.IGNORECASE)
@@ -136,8 +166,9 @@ def parse_common(text):
     actions = []
     for line in section.splitlines():
         m = BULLET.match(line)
-        if m and len(m.group(1)) > 5:
-            actions.append(m.group(1))
+        action = clean_action(m.group(1)) if m else None
+        if action:
+            actions.append(action)
     if not actions:
         return [], "unparsed"
     return actions[:3], "parsed" if labelled else "parsed_unlabelled"

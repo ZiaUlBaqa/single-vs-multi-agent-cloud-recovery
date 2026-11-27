@@ -27,7 +27,7 @@ COMPARISONS = [("C2", "C3", "upstream single vs multi"),
 N_BOOT = 10_000
 
 
-def load(ablation_paths, upstream_path):
+def load(ablation_paths, upstream_path, reparse=False):
     trials = []
     for path in ablation_paths:
         for line in Path(path).read_text(encoding="utf-8").splitlines():
@@ -37,6 +37,11 @@ def load(ablation_paths, upstream_path):
             t["n_calls"] = {"C1": 0, "C2": 1, "C3": 2}[t["condition"]]
             t["parse_status"] = "fallback" if t.get("fallback") else "n/a"
             trials.append(t)
+    if reparse:
+        from run_ablation import parse_common
+        for t in trials:
+            if t["condition"] in ("A1", "A2", "A3"):
+                t["actions"], t["parse_status"] = parse_common(t["raw"][1 if t["condition"] == "A3" else 0])
     scorer = DQScorer(GROUND_TRUTH)
     for t in trials:
         t.update(scorer.score_trial(t["actions"]))
@@ -131,9 +136,12 @@ def main():
     ap.add_argument("--upstream")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--reparse", action="store_true",
+                    help="re-extract A1-A3 actions from the stored raw output with the current parser")
     args = ap.parse_args()
 
-    report = summarise(load(args.ablation, args.upstream), np.random.default_rng(args.seed))
+    report = summarise(load(args.ablation, args.upstream, args.reparse),
+                       np.random.default_rng(args.seed))
     print(report)
     if args.out:
         args.out.write_text(report + "\n", encoding="utf-8")

@@ -54,7 +54,7 @@ python -m venv .venv
 cd reproduction/ablation
 python run_ablation.py --model tinyllama --trials 116 --out ../results/ablation_tinyllama.jsonl
 ../../.venv/Scripts/python analyze.py --ablation ../results/ablation_tinyllama.jsonl \
-    --upstream ../results/upstream_all_trials.json --out ../results/summary_tinyllama.md
+    --upstream ../results/upstream_all_trials.json --out ../results/summary_tinyllama.md --reparse
 ```
 
 The runner appends to its output file and skips trials already recorded, so an interrupted run can be
