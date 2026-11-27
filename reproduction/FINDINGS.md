@@ -39,3 +39,24 @@ Verified from code, no LLM run needed.
 - No `fallback` trials. C2 summary was also the default ("Service degradation detected"): TinyLlama's text never parsed.
 - Raw LLM text is NOT saved by either service, so C2 failures can't be inspected without patching the code.
 - Whole quick test took 49 s; T2U is ~5x faster than the paper's ~41 s.
+
+## Full upstream run (2026-11-28, 116 trials/condition)
+Raw data: `results/upstream_all_trials.json`; summary: `results/summary_upstream.md`.
+
+| Metric | Paper | Ours |
+|---|---|---|
+| C1 mean T2U (s) | 120.39 | 120.4 (simulated) |
+| C2 mean T2U (s) | 41.61 | 8.6 (median 8.0) |
+| C3 mean T2U (s) | 40.31 | 7.1 (median 6.9) |
+| C2 mean DQ (SD) | 0.403 (0.023) | 0.400 (0.000) |
+| C3 mean DQ (SD) | 0.692 (0.000) | 0.692 (0.000) |
+| C2 actionable | 2/115 | 0/116 |
+| C3 actionable | 116/116 | 116/116 |
+| Evaluator fallbacks | not reported | 0 |
+| Wall-clock | 25–30 min | 30.7 min |
+
+- C2: 115/116 trials returned the parser defaults. The one parsed trial copied the prompt's placeholders
+  ("[action 1]: Identify root causes of errors ...") and also scored 0.400.
+- The DQ values reproduce. The C3 result is a property of the code, not of the model (see above).
+- C3 is faster than C2 here because its two calls run in parallel on truncated context.
+- The wall-clock time is set mostly by the evaluator's 10 calls/min rate limiter, not by inference.
