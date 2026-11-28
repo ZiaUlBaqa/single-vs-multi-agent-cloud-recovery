@@ -6,3 +6,11 @@ __pycache__/
 *.log
 .vscode/
 models/
+*.aux
+*.bbl
+*.blg
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+paper/*.pdf
