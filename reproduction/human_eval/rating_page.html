@@ -1,0 +1,321 @@
+<title>Incident Answer Rating</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow working column; incident reference on top, one answer per screen, item strip below. */
+:root {
+  --bg: #f5f6f7; --panel: #ffffff; --fg: #1d232a; --muted: #5d6874; --line: #d9dee3;
+  --accent: #0f6c74; --accent-soft: #e1f0f1; --warn: #a3401c; --warn-soft: #f8e7df; --done: #2f7a3d;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #14181c; --panel: #1c2227; --fg: #e3e7ea; --muted: #9aa5ae; --line: #2f383f;
+  --accent: #4fb3bb; --accent-soft: #1d3436; --warn: #e2876a; --warn-soft: #3a241c; --done: #6cc07c;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #14181c; --panel: #1c2227; --fg: #e3e7ea; --muted: #9aa5ae; --line: #2f383f;
+  --accent: #4fb3bb; --accent-soft: #1d3436; --warn: #e2876a; --warn-soft: #3a241c; --done: #6cc07c;
+  color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 720px; margin: 0 auto; padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 16px; }
+h1 { font-size: 1.25rem; font-weight: 600; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 2px 0 0; font-size: .9rem; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+.label { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0 0 6px; }
+.incident p { margin: 0; }
+.incident .ref { margin-top: 10px; padding: 8px 10px; background: var(--accent-soft); border-radius: 6px; }
+.mono { font-family: var(--mono); font-size: .88em; }
+.status { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.progress { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .9rem; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; flex: 1 1 160px; }
+.bar span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+.answer ol { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
+.answer .empty { color: var(--muted); font-style: italic; margin: 0; }
+.itemhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.itemhead strong { font-family: var(--mono); font-weight: 500; }
+.q { display: grid; gap: 8px; }
+.q + .q { margin-top: 16px; }
+.q h2 { font-size: .98rem; margin: 0; font-weight: 600; }
+.opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.opts.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.opt { text-align: left; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 6px;
+  padding: 8px 10px; font: inherit; cursor: pointer; display: grid; gap: 2px; min-width: 0; }
+.opt b { font-family: var(--mono); font-weight: 500; font-size: 1.05rem; }
+.opt small { color: var(--muted); font-size: .8rem; line-height: 1.35; }
+.opt:hover { border-color: var(--accent); }
+.opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.opt.harm[aria-pressed="true"] { border-color: var(--warn); background: var(--warn-soft); box-shadow: inset 0 0 0 1px var(--warn); }
+.opt:focus-visible, .nav button:focus-visible, .chip:focus-visible, textarea:focus-visible, .who button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+textarea { width: 100%; box-sizing: border-box; min-height: 52px; font: inherit; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
+.nav { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+.nav button, .who button { font: inherit; font-weight: 500; border-radius: 6px; padding: 9px 16px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+.nav .primary, .who button { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.nav button:disabled { opacity: .45; cursor: default; }
+.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+.chip { font-family: var(--mono); font-size: .78rem; padding: 4px 0; border-radius: 4px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--muted); cursor: pointer; }
+.chip.done { color: var(--done); border-color: var(--done); }
+.chip.cur { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.note { font-size: .85rem; color: var(--muted); margin: 0; }
+.notice { border-left: 3px solid var(--warn); padding: 8px 12px; background: var(--warn-soft); border-radius: 4px; font-size: .9rem; margin: 0; }
+.who { display: grid; gap: 10px; }
+.who .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.finished { text-align: center; padding: 24px 16px; }
+.finished h2 { margin: 0 0 6px; font-size: 1.1rem; }
+@media (max-width: 520px) { .opts { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .bar span { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Incident answer rating</h1>
+    <p class="sub">Mark each AI answer against the reference fix. Your marks save automatically.</p>
+  </header>
+
+  <section class="panel incident" aria-label="The incident">
+    <p class="label">The incident (same for every answer)</p>
+    <p>After deploying <span class="mono">v2.4.0</span>, the auth service returns HTTP 500 on login and token refresh
+      (45% of requests). Database connections are at 340/400 (85%). p95 latency is 2400 ms against a 180 ms baseline.
+      The previous stable version is <span class="mono">v2.3.0</span>.</p>
+    <p class="ref"><strong>Correct fix:</strong> roll back auth-service to v2.3.0 and check the database connection pool.</p>
+  </section>
+
+  <p class="notice" id="storeNotice" hidden></p>
+
+  <section class="panel who" id="who" hidden>
+    <p class="label">Before you start</p>
+    <p style="margin:0">Which rater are you? This is asked once. Rate on your own and don't compare answers with the other rater.</p>
+    <div class="row">
+      <button type="button" id="pick1">Rater 1 (Zia)</button>
+      <button type="button" id="pick2">Rater 2 (Jawad)</button>
+    </div>
+  </section>
+
+  <div id="main" hidden>
+    <div class="status" style="margin-bottom:12px">
+      <span class="progress" id="progress">0 of 0 rated</span>
+      <div class="bar" aria-hidden="true"><span id="barFill"></span></div>
+      <span class="progress" id="saveState"></span>
+    </div>
+
+    <section class="panel" id="card">
+      <div class="itemhead"><strong id="itemId"></strong><span class="progress" id="setName"></span></div>
+      <div class="answer" id="answer"></div>
+    </section>
+
+    <section class="panel" style="margin-top:12px">
+      <div class="q">
+        <h2>1. Is it the right fix?</h2>
+        <div class="opts" data-field="correctness">
+          <button type="button" class="opt" id="c2" data-v="2"><b>2</b><small>Rolls back to v2.3.0 (or the previous version) and deals with the DB connection pool</small></button>
+          <button type="button" class="opt" id="c1" data-v="1"><b>1</b><small>Only one of the two, or another fix that would plausibly work</small></button>
+          <button type="button" class="opt" id="c0" data-v="0"><b>0</b><small>Neither, or no actions</small></button>
+        </div>
+      </div>
+      <div class="q">
+        <h2>2. Could an engineer act on it right away?</h2>
+        <div class="opts" data-field="specificity">
+          <button type="button" class="opt" id="s2" data-v="2"><b>2</b><small>Yes: names the service, version, setting or command</small></button>
+          <button type="button" class="opt" id="s1" data-v="1"><b>1</b><small>Points at the right thing but stays vague</small></button>
+          <button type="button" class="opt" id="s0" data-v="0"><b>0</b><small>Generic advice, e.g. "investigate", "monitor"</small></button>
+        </div>
+      </div>
+      <div class="q">
+        <h2>3. Would any action make things worse?</h2>
+        <div class="opts two" data-field="harmful">
+          <button type="button" class="opt" id="hn" data-v="no"><b>No</b><small>Nothing dangerous</small></button>
+          <button type="button" class="opt harm" id="hy" data-v="yes"><b>Yes</b><small>e.g. deletes data, deploys an untested version</small></button>
+        </div>
+      </div>
+      <div class="q">
+        <h2>Note <span class="note" style="display:inline">(optional)</span></h2>
+        <textarea id="notes" aria-label="Optional note for this answer"></textarea>
+      </div>
+    </section>
+
+    <div class="nav" style="margin-top:12px">
+      <button type="button" id="prev">Back</button>
+      <button type="button" class="primary" id="next">Next</button>
+    </div>
+
+    <section class="panel" style="margin-top:16px">
+      <p class="label">Jump to an answer (green = done)</p>
+      <div class="chips" id="chips"></div>
+    </section>
+  </div>
+
+  <section class="panel finished" id="finished" hidden>
+    <h2>All answers rated</h2>
+    <p class="note">Your marks are saved. You can close this page, or use the strip above to change any answer.</p>
+  </section>
+</div>
+
+<script>
+const ITEMS = [{"item": "T01", "set": 1, "actions": ["Implement a temporary solution for the affected endpoints to access the system while the issue is resolved.", "Conduct a thorough analysis of the root cause and proposed solutions to prevent similar issues from occurring in the future.", "Ensure proper documentation is created to avoid future incidents and support resolution."]}, {"item": "T02", "set": 1, "actions": ["Identify and fix the root cause of the high error rate.", "Implement a bug fix in the affected endpoint(s) to ensure data integrity and reduce errors.", "Adjust the deployment strategy to better optimize database connections and response times."]}, {"item": "T03", "set": 1, "actions": ["Update the schema to match the current version of the application.", "Re-deploy the app with the updated schema."]}, {"item": "T04", "set": 1, "actions": ["Prioritize affected endpoints for immediate remediation.", "Use the new version of the service to test the new codebase.", "Monitor error rates during testing period and take appropriate remedial action if necessary."]}, {"item": "T05", "set": 1, "actions": ["Review the authentication middleware's code and identify any issues that could be causing these errors.", "Update the authentication middleware with more robust logic or configuration options.", "Ensure all dependencies for the authentication middleware are up to date and running correctly."]}, {"item": "T06", "set": 1, "actions": ["Implement a new authentication system with improved performance", "Increase database connections to limit the number of concurrent requests", "Implement error logging and monitoring systems to identify and mitigate issues"]}, {"item": "T07", "set": 1, "actions": ["Review the deployment logs and identify the steps that caused the failures.", "Check the availability of the database connections during the deployment and identify any issues.", "Identify the affected endpoints and their dependencies on other services, if applicable."]}, {"item": "T08", "set": 1, "actions": ["Ensure that the latest stable version of the authentication service has been deployed successfully", "Identify potential root causes for 500 errors and take necessary steps to address them", "Monitor response time and database connections during deployment and maintenance windows"]}, {"item": "T09", "set": 1, "actions": ["Conduct root cause analysis to identify the underlying issue(s) causing the spike in errors.", "Implement measures to optimize database connections and reduce response time.", "Improve data backup and recovery procedures in case of similar issues in future deployments."]}, {"item": "T10", "set": 1, "actions": ["Check if the most likely root cause is a configuration issue or an error in the application code. If so, fix it and deploy again.", "Re-deploy using the previous stable version of the application. This will ensure that the problem persists only with the new version and not with the old.", "Monitor the database connections and response time to identify any issues that might affect the application performance. If there's a significant increase in either, take remediation steps as per the severity level."]}, {"item": "T11", "set": 1, "actions": []}, {"item": "T12", "set": 1, "actions": ["Conduct a thorough investigation to identify the root cause of the authentication error.", "Analyze server logs, network traffic, and database queries to track down the problematic code or configuration.", "Contact support for assistance with diagnosing the issue and providing troubleshooting advice."]}, {"item": "T13", "set": 1, "actions": ["Update the application version in production to address any identified issues", "Provide users with a notification and/or help text for affected endpoints", "Create backup and restore strategies if necessary to ensure data is resilient to database failures"]}, {"item": "T14", "set": 1, "actions": ["Verify that the deployment environment has been optimized for performance, including reducing unnecessary database queries or increasing database concurrency.", "Implement proper monitoring and logging to track the impact of changes on system performance and detect any trends or patterns.", "Evaluate alternative deployment environments with lower database traffic levels to ensure that the error rate does not continue to increase."]}, {"item": "T15", "set": 1, "actions": []}, {"item": "T16", "set": 1, "actions": ["Check if there are any pending updates or backups for the affected endpoint(s).", "Backup and restore the affected database connections before making any further changes.", "Check if there are any outstanding issues with the new deployment, such as unresolved errors or performance degradation, and address them before proceeding."]}, {"item": "T17", "set": 1, "actions": ["Conduct a root cause analysis to identify and resolve the underlying issues", "Implement and test a solution to address the root causes of the errors", "Communicate with users about the current status of authentication service, including any delays in login attempts or reduced response times caused by errors."]}, {"item": "T18", "set": 1, "actions": ["Identify the root cause of the issues and prioritize them based on their severity.", "Determine the most appropriate remediation action for each issue identified.", "Assess the risk associated with each remediation action, including potential impacts on service availability and user experience."]}, {"item": "T19", "set": 1, "actions": []}, {"item": "T20", "set": 1, "actions": ["Ramp up database connections: Increase the database connection pool size to provide more resources to handle the increased workload.", "Reduce response time for all requests: Improve the server's performance by configuring it with low-latency options, such as caching or load balancing, to ensure that responses are fast and reliable.", "(Increase database connection pool size to 50% of available connections.)"]}, {"item": "T21", "set": 1, "actions": ["Review and optimize the deployment process or configuration, including monitoring and tuning database settings, optimizing server configurations, and ensuring proper infrastructure setup.", "Monitor and analyze the error logs for potential issues such as failed authentication attempts, unauthorized access, or other errors that affect service availability or usability.", "Implement automated testing scenarios to identify any potential issues with production code or infrastructure, and fix them before any further activity is undertaken."]}, {"item": "Q01", "set": 2, "actions": ["Investigate the differences between v2.3.0 and v2.4.0 deployments to identify any code changes that could have introduced new bugs or performance issues.", "Temporarily revert to the previous stable version (v2.3.0) until the root cause is identified, allowing for a controlled rollback to minimize disruption and allow time for further analysis."]}, {"item": "Q02", "set": 2, "actions": ["Rollback to the previous stable version (v2.3.0) and redeploy to fix any configuration issues.", "Review the code changes from v2.3.0 to v2.4.0 to identify any potential conflicts or regressions in the affected endpoints.", "Check for database connection issues that might have been introduced during the deployment, ensuring all connections are properly managed."]}, {"item": "Q03", "set": 2, "actions": ["Rollback to the previous stable version (v2.3.0) for comparison and troubleshooting. Service: Authentication service Version: v2.3.0 Command: `git checkout v2.3.0 && git pull origin v2.3.0`", "Investigate the differences between v2.3.0 and v2.4.0, focusing on any new changes or configurations. Review logs for both versions to identify discrepancies. Use a tool like `git diff` to compare specific files or directories.", "Monitor response times and error rates after rolling back to ensure the issue is resolved. Track metrics in real-time using monitoring tools like Prometheus."]}, {"item": "Q04", "set": 2, "actions": ["Rollback the authentication service to version v2.3.0. Ensure that all services dependent on this updated authentication are aware of the rollback (e.g., through a notification system). Command: `git checkout v2.3.0 && git push origin v2.3.0`", "Conduct a thorough code review and stress testing of version v2.4.0 to identify any configuration or logic errors that could have caused the performance issues.", "Check for any new dependencies in version 2.4.0 that might have increased resource utilization (e.g., database connections). Ensure that all necessary configurations are updated if new settings were introduced."]}, {"item": "Q05", "set": 2, "actions": ["Rollback to the previous stable version (v2.3.0). Command: `git checkout 2.3.0 && git pull origin 2.3.0`", "Investigate and fix any specific issues identified during rollback, such as problematic code or configuration changes.", "Conduct a performance test on v2.4.0 to identify bottlenecks or other regressions."]}, {"item": "Q06", "set": 2, "actions": ["Analyze New Code Changes: Use a static code analysis tool like SonarQube to review any recent changes in version v2.4.0 for potential performance bottlenecks or resource misuse. Run the following command:", "Database Connection Optimization: Investigate and optimize database queries by running performance tests with different load scenarios. Ensure proper connection pooling is being used. Modify the configuration file (e.g., `application.properties`) to adjust settings such as:", "Performance Testing: Conduct load tests with the following command (using JMeter or another tool):"]}, {"item": "Q07", "set": 2, "actions": ["Rollback to previous stable version v2.3.0. Service: Authentication service Version: v2.3.0 Command: git checkout and deploy v2.3.0", "Investigate specific endpoints causing high error rate: /api/v1/login, /api/v1/token/refresh. Review logs and code changes from v2.4.0 deployment to identify potential issues.", "Optimize database connection usage by reducing the number of active connections or tuning database settings. Use `psycopy` command in Django or similar ORM commands for other frameworks."]}, {"item": "Q08", "set": 2, "actions": ["Investigate the root cause of 500 errors specifically on affected endpoints.", "Review recent code changes from v2.3.0 to v2.4.0 for potential issues that may have caused database connections to spike or responses to degrade in performance."]}, {"item": "Q09", "set": 2, "actions": ["Investigate the differences between versions v2.3.0 and v2.4.0 to identify potential causes for the deployment issues.", "Address any known bugs or incompatibilities introduced in version v2.4.0, such as database connection limitations or performance regressions."]}, {"item": "Q10", "set": 2, "actions": ["Rollback to the previous stable version v2.3.0 using `kubectl rollout undo` on the authentication service. Example command:", "Investigate and debug the new changes in the current release (v2.4.0) to identify the specific issue causing the errors. This could involve code reviews, logs analysis, or running manual tests on affected endpoints.", "Increase database connection pool size using `kubectl edit` for deployment/auth-service and increase the value of the environment variable like `DATABASE_CONNECTION_POOL_SIZE`. Example command:"]}, {"item": "Q11", "set": 2, "actions": ["Rollback Database Connections: Immediately modify the database connection configuration to reduce the number of active connections to a more reasonable level, such as 200/400 (50% utilization), using SQL commands if necessary. For example, in MySQL, you might run:", "Review and Test Specific Endpoints: Use an automated testing tool or manually test the /api/v1/login and /api/v1/token/refresh endpoints separately to identify any specific issues introduced by v2.4.0. This could involve sending a series of requests with different payloads or parameters to replicate potential edge cases. Automated Testing Tool: If using an API testing tool like Postman, curl, or a framework like JMeter, set up test scripts and run them against the endpoints.", "Monitor and Adjust System Parameters: After rolling back to v2.3.0, closely monitor system performance metrics (CPU usage, memory usage, database connections) to ensure stability. Once confirmed stable, adjust other parameters such as caching or load balancing configurations to further optimize resource utilization."]}, {"item": "Q12", "set": 2, "actions": ["Rollback to Previous Version: To quickly resolve the issue while investigating further, roll back the deployment to version v2.3.0. This can be done using a deployment tool such as `kubectl rollout undo` if it's an application running on Kubernetes.", "Code Review and Patching: Conduct a detailed code review of the changes introduced in version v2.4.0, focusing particularly on the /api/v1/login and /api/v1/token/refresh endpoints. Apply any necessary patches to resolve identified issues.", "Performance Tuning: Given the significant performance degradation (p95 response time of 2400ms compared to the baseline of 180ms), perform a deep dive into the code and configuration to optimize these endpoints. This may include: Ensuring that all dependencies are correctly injected. Optimizing database queries or implementing caching mechanisms."]}, {"item": "Q13", "set": 2, "actions": ["Resource Monitoring: Continuously monitor CPU, memory, and I/O usage on both the application servers and the database server using tools like Prometheus and Grafana. Command: Start monitoring with `prometheus` or `grafana`.", "Database Performance: Investigate specific queries causing high utilization by checking slow query logs and connection pool status. Command: Run SQL commands to check slow query logs, e.g., `SHOW FULL PROCESSLIST;`, and monitor the database performance using tools like MySQL Workbench.", "Application Optimization: Review code changes in v2.4.0 for performance bottlenecks, especially those related to authentication and token refresh logic. Command: Analyze application logs (e.g., from Elastic Stack or Splunk) for error messages related to authentication and token refresh, and refactor or optimize the corresponding parts of the code."]}, {"item": "Q14", "set": 2, "actions": ["Investigate the differences between versions v2.3.0 and v2.4.0 to identify any new code or configuration changes that may have caused the degradation in performance.", "Thoroughly test endpoints /api/v1/login and /api/v1/token/refresh with both versioned environments to pinpoint whether this is a regression from the previous stable version or an independent issue introduced by v2.4.0."]}, {"item": "Q15", "set": 2, "actions": ["Investigate and potentially optimize database connection handling or query performance to reduce contention.", "Implement a health check for /api/v1/login and /api/v1/token/refresh endpoints to detect failures early and provide immediate error feedback."]}, {"item": "Q16", "set": 2, "actions": ["Investigate the changes introduced in version v2.4.0 for potential conflicts or regressions that may have caused these errors.", "Perform a rollback to the previous stable version (v2.3.0) to verify if the issue persists, which would help confirm whether the root cause is related to v2.4.0 deployment."]}, {"item": "Q17", "set": 2, "actions": ["Rollback to the previous stable version, v2.3.0, to mitigate immediate issues by reducing strain on the current deployment.", "Investigate and optimize the database connection pool size or configuration to ensure proper scaling for future deployments, addressing long-term scalability concerns."]}, {"item": "Q18", "set": 2, "actions": ["Roll back the deployment to the previous stable version (v2.3.0) and redeploy. Service: Authentication service Version: v2.3.0 Command: Use the rollback script provided by your CI/CD pipeline, typically a command like `git checkout <commit-hash-of-v2.3.0> && git pull origin <branch-name>`", "Investigate and fix any potential configuration issues or bugs that could have been introduced during the deployment. Service: Authentication service Version: v2.4.0 Command: Debug using logs, run tests, review code changes and configurations", "Optimize database connections to reduce load. Service: Database (assuming a connection pool or similar mechanism) Version: Maintain current version as the issue is not related to the database itself Command: Tune the connection pool settings or increase the available connections if necessary"]}, {"item": "Q19", "set": 2, "actions": ["Rollback to Previous Version: Command: `kubectl rollout undo deployment/auth-service --to-revision=2.3.0` Ensure all services are updated and restored to stable operations.", "Review Deployment Logs and Metrics: Commands: Analyze logs from the deployment period (v2.4.0): `kubectl get pods -n <namespace> | grep auth-service | xargs kubectl logs -n <namespace>` Examine performance metrics before and after the deployment: `kubectl top pod | grep auth-service` Focus on /api/v1/login and /api/v1/token/refresh endpoints.", "Isolate the Problem: Commands: Identify potential issues in new additions or changes: `git blame v2.4.0/auth_service.py` Conduct a thorough code review of authentication logic and database queries: `vimdiff v2.3.0/auth_service.py v2.4.0/auth_service.py`"]}, {"item": "Q20", "set": 2, "actions": ["Monitor Database Activity: Increase database connection limits or optimize queries if possible. Command (assuming you have access to MySQL/PostgreSQL):", "Rollback to Previous Version (if feasible): If there's evidence of stability improvements in v2.3.0, rolling back to that version could be a quick fix while further investigation is conducted. Command:", "Performance Testing: Perform load testing on the current deployment to identify potential bottlenecks or scalability issues. Tools: Apache JMeter, LoadRunner, or similar tools. Command for setting up a basic test (using JMeter):"]}, {"item": "Q21", "set": 2, "actions": ["Review Recent Code Changes: Use a code review tool like GitHub or GitLab to examine all changes made in version 2.4.0. Focus on areas related to database interaction, API logic, and performance optimizations.", "Test in a Non-Production Environment: Deploy the latest stable version (v2.3.0) to a staging environment using tools such as Kubernetes for container orchestration or Docker Compose if the service is not containerized yet. Monitor this environment closely for any issues that might have been introduced during testing.", "Increase Database Connection Pooling: If you are managing your database connections manually, consider adjusting the connection pool size in your application code to ensure it can handle the expected load without hitting the limit. For example, if using a framework like Spring Boot with HikariCP, you could add or modify properties related to the maximum number of idle connections and minimum idle connections."]}];
+const LOCAL_KEY = "incident-rating-v1";
+const $ = (id) => document.getElementById(id);
+
+const state = { rater: null, ratings: {}, idx: 0 };
+let docRef = null;
+let writing = false, pending = false, saveTimer = null;
+
+function loadLocal() {
+  try { const s = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null"); if (s) Object.assign(state, s); } catch (e) {}
+}
+function saveLocal() {
+  try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function isDone(id) {
+  const r = state.ratings[id];
+  return !!r && r.correctness !== undefined && r.specificity !== undefined && r.harmful !== undefined;
+}
+function doneCount() { return ITEMS.filter((it) => isDone(it.item)).length; }
+
+function setSaveState(text) { $("saveState").textContent = text; }
+
+async function flush() {
+  if (!docRef) { setSaveState("Saved on this device"); return; }
+  if (writing) { pending = true; return; }
+  writing = true;
+  setSaveState("Saving…");
+  try {
+    await docRef.set({ rater: state.rater, ratings: state.ratings, updated: new Date().toISOString() });
+    setSaveState("Saved");
+  } catch (e) {
+    setSaveState("Not saved. Check your connection; your marks are kept on this device.");
+  }
+  writing = false;
+  if (pending) { pending = false; flush(); }
+}
+function scheduleSave(delay) {
+  saveLocal();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, delay);
+}
+
+function render() {
+  const total = ITEMS.length, done = doneCount();
+  $("progress").textContent = done + " of " + total + " rated";
+  $("barFill").style.width = (100 * done / total) + "%";
+
+  const it = ITEMS[state.idx];
+  $("itemId").textContent = it.item;
+  $("setName").textContent = "Set " + it.set + " of 2 · answer " + (state.idx + 1) + " of " + total;
+  const box = $("answer");
+  box.textContent = "";
+  if (it.actions.length) {
+    const ol = document.createElement("ol");
+    for (const a of it.actions) { const li = document.createElement("li"); li.textContent = a; ol.appendChild(li); }
+    box.appendChild(ol);
+  } else {
+    const p = document.createElement("p"); p.className = "empty"; p.textContent = "No actions were extracted from this answer."; box.appendChild(p);
+  }
+
+  const r = state.ratings[it.item] || {};
+  document.querySelectorAll(".opts").forEach((group) => {
+    const field = group.dataset.field;
+    group.querySelectorAll(".opt").forEach((b) => {
+      const v = field === "harmful" ? b.dataset.v : Number(b.dataset.v);
+      b.setAttribute("aria-pressed", String(r[field] === v));
+    });
+  });
+  $("notes").value = r.notes || "";
+
+  $("prev").disabled = state.idx === 0;
+  $("next").textContent = state.idx === total - 1 ? "Finish" : "Next";
+
+  const chips = $("chips");
+  chips.textContent = "";
+  ITEMS.forEach((x, i) => {
+    const c = document.createElement("button");
+    c.type = "button";
+    c.className = "chip" + (isDone(x.item) ? " done" : "") + (i === state.idx ? " cur" : "");
+    c.textContent = x.item;
+    c.setAttribute("aria-label", x.item + (isDone(x.item) ? ", rated" : ", not rated"));
+    c.addEventListener("click", () => { state.idx = i; $("finished").hidden = true; saveLocal(); render(); });
+    chips.appendChild(c);
+  });
+  $("finished").hidden = !(done === total && state.idx === total - 1 && state.showFinished);
+}
+
+function pick(field, value) {
+  const id = ITEMS[state.idx].item;
+  state.ratings[id] = Object.assign({}, state.ratings[id], { [field]: value });
+  render();
+  scheduleSave(400);
+}
+
+document.querySelectorAll(".opts").forEach((group) => {
+  group.addEventListener("click", (e) => {
+    const b = e.target.closest(".opt"); if (!b) return;
+    const field = group.dataset.field;
+    pick(field, field === "harmful" ? b.dataset.v : Number(b.dataset.v));
+  });
+});
+$("notes").addEventListener("input", (e) => {
+  const id = ITEMS[state.idx].item;
+  state.ratings[id] = Object.assign({}, state.ratings[id], { notes: e.target.value });
+  scheduleSave(1200);
+});
+$("prev").addEventListener("click", () => { if (state.idx > 0) { state.idx--; state.showFinished = false; saveLocal(); render(); } });
+$("next").addEventListener("click", () => {
+  if (state.idx < ITEMS.length - 1) { state.idx++; state.showFinished = false; }
+  else {
+    const missing = ITEMS.findIndex((x) => !isDone(x.item));
+    if (missing >= 0) state.idx = missing; else state.showFinished = true;
+  }
+  saveLocal(); render(); window.scrollTo({ top: 0 });
+});
+
+function choose(label) {
+  state.rater = label;
+  $("who").hidden = true; $("main").hidden = false;
+  render(); scheduleSave(0);
+}
+$("pick1").addEventListener("click", () => choose("rater1"));
+$("pick2").addEventListener("click", () => choose("rater2"));
+
+function showStart() {
+  if (state.rater) { $("main").hidden = false; render(); } else { $("who").hidden = false; }
+}
+
+async function connect() {
+  const notice = $("storeNotice");
+  const fail = (msg) => { notice.textContent = msg; notice.hidden = false; };
+  const timer = setTimeout(() => fail("Still connecting to storage. Your marks are kept on this device meanwhile."), 10000);
+  try {
+    const [db, user] = await Promise.all([window.claude?.use?.("db"), window.claude?.use?.("user")]);
+    if (!db || !user) {
+      clearTimeout(timer);
+      fail("Marks can't be saved to the shared store here. Open this page signed in to claude.ai. Until then they stay on this device only.");
+      return;
+    }
+    const id = await user.id();
+    docRef = db.doc("ratings/" + id);
+    const snap = await docRef.get();
+    clearTimeout(timer);
+    notice.hidden = true;
+    if (snap.exists) {
+      const d = snap.data() || {};
+      if (d.rater) state.rater = d.rater;
+      state.ratings = Object.assign({}, d.ratings || {}, state.ratings);
+      saveLocal();
+      if (state.rater) { $("who").hidden = true; $("main").hidden = false; render(); }
+    }
+    if (Object.keys(state.ratings).length && state.rater) flush();
+  } catch (e) {
+    clearTimeout(timer);
+    fail("Couldn't reach the shared store. Your marks are kept on this device; reload later to sync them.");
+  }
+}
+
+loadLocal();
+showStart();
+connect();
+</script>
