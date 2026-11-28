@@ -143,3 +143,30 @@ was a parsing artefact; this sensitivity is itself a reason not to rely on DQ al
 
 Further limitation: merging sub-points makes actions longer, and DQ's token-overlap term rewards
 longer actions. Human ratings are needed to check that DQ differences reflect quality.
+
+## Human evaluation
+
+Both authors rated 21 outputs per model (seven each from A1, A2 and A3) blind to condition, using the
+rubric in `human_eval/INSTRUCTIONS.md` and the web form in `human_eval/rating_page.html`. Ratings are
+in the `sheet_rater*.csv` files; scores come from `python human_eval.py score --outdir <model>`.
+Score is the mean of correctness and specificity (0-2) over both raters.
+
+| Model | Correctness agreement / kappa | Specificity agreement / kappa | Spearman (score vs DQ) |
+|---|---|---|---|
+| TinyLlama | 0.48 / 0.25 | 0.67 / 0.30 | 0.85 (p < 0.001) |
+| Qwen2.5 3B | 0.76 / 0.68 | 0.62 / 0.53 | -0.08 (p = 0.72) |
+
+| Model | Condition | Score | Mean DQ | Harmful flags (either rater) |
+|---|---|---|---|---|
+| TinyLlama | A1 | 0.50 | 0.478 | 2 |
+| TinyLlama | A2 | 0.64 | 0.555 | 3 |
+| TinyLlama | A3 | 0.61 | 0.433 | 3 |
+| Qwen2.5 3B | A1 | 0.82 | 0.734 | 3 |
+| Qwen2.5 3B | A2 | 1.82 | 0.760 | 5 |
+| Qwen2.5 3B | A3 | 1.82 | 0.736 | 4 |
+
+- DQ tracks human judgement for TinyLlama but not for Qwen2.5. Raters separate Qwen A1 from A2 by 1.0
+  points (Mann-Whitney p = 0.003, n = 7 each); DQ separates them by 0.026.
+- A2 and A3 have equal human scores for Qwen (p = 0.94), consistent with the DQ result.
+- Harmful flags do not agree between raters (1 joint flag out of 21; kappa -0.22 for both models).
+  This flag needs a predefined list of harmful actions before it can be used.

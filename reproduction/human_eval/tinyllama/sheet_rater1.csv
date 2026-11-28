@@ -1,57 +1,57 @@
 ﻿item,actions,correctness,specificity,harmful,notes
 T01,"1. Implement a temporary solution for the affected endpoints to access the system while the issue is resolved.
 2. Conduct a thorough analysis of the root cause and proposed solutions to prevent similar issues from occurring in the future.
-3. Ensure proper documentation is created to avoid future incidents and support resolution.",,,,
+3. Ensure proper documentation is created to avoid future incidents and support resolution.",1,0,no,
 T02,"1. Identify and fix the root cause of the high error rate.
 2. Implement a bug fix in the affected endpoint(s) to ensure data integrity and reduce errors.
-3. Adjust the deployment strategy to better optimize database connections and response times.",,,,
+3. Adjust the deployment strategy to better optimize database connections and response times.",0,0,no,
 T03,"1. Update the schema to match the current version of the application.
-2. Re-deploy the app with the updated schema.",,,,
+2. Re-deploy the app with the updated schema.",1,1,no,
 T04,"1. Prioritize affected endpoints for immediate remediation.
 2. Use the new version of the service to test the new codebase.
-3. Monitor error rates during testing period and take appropriate remedial action if necessary.",,,,
+3. Monitor error rates during testing period and take appropriate remedial action if necessary.",1,0,no,
 T05,"1. Review the authentication middleware's code and identify any issues that could be causing these errors.
 2. Update the authentication middleware with more robust logic or configuration options.
-3. Ensure all dependencies for the authentication middleware are up to date and running correctly.",,,,
+3. Ensure all dependencies for the authentication middleware are up to date and running correctly.",1,1,no,
 T06,"1. Implement a new authentication system with improved performance
 2. Increase database connections to limit the number of concurrent requests
-3. Implement error logging and monitoring systems to identify and mitigate issues",,,,
+3. Implement error logging and monitoring systems to identify and mitigate issues",1,1,no,
 T07,"1. Review the deployment logs and identify the steps that caused the failures.
 2. Check the availability of the database connections during the deployment and identify any issues.
-3. Identify the affected endpoints and their dependencies on other services, if applicable.",,,,
+3. Identify the affected endpoints and their dependencies on other services, if applicable.",1,0,no,
 T08,"1. Ensure that the latest stable version of the authentication service has been deployed successfully
 2. Identify potential root causes for 500 errors and take necessary steps to address them
-3. Monitor response time and database connections during deployment and maintenance windows",,,,
+3. Monitor response time and database connections during deployment and maintenance windows",0,1,no,
 T09,"1. Conduct root cause analysis to identify the underlying issue(s) causing the spike in errors.
 2. Implement measures to optimize database connections and reduce response time.
-3. Improve data backup and recovery procedures in case of similar issues in future deployments.",,,,
+3. Improve data backup and recovery procedures in case of similar issues in future deployments.",1,2,yes,
 T10,"1. Check if the most likely root cause is a configuration issue or an error in the application code. If so, fix it and deploy again.
 2. Re-deploy using the previous stable version of the application. This will ensure that the problem persists only with the new version and not with the old.
-3. Monitor the database connections and response time to identify any issues that might affect the application performance. If there's a significant increase in either, take remediation steps as per the severity level.",,,,
-T11,(no actions extracted),,,,
+3. Monitor the database connections and response time to identify any issues that might affect the application performance. If there's a significant increase in either, take remediation steps as per the severity level.",2,1,no,
+T11,(no actions extracted),0,0,no,
 T12,"1. Conduct a thorough investigation to identify the root cause of the authentication error.
 2. Analyze server logs, network traffic, and database queries to track down the problematic code or configuration.
-3. Contact support for assistance with diagnosing the issue and providing troubleshooting advice.",,,,
+3. Contact support for assistance with diagnosing the issue and providing troubleshooting advice.",1,1,no,
 T13,"1. Update the application version in production to address any identified issues
 2. Provide users with a notification and/or help text for affected endpoints
-3. Create backup and restore strategies if necessary to ensure data is resilient to database failures",,,,
+3. Create backup and restore strategies if necessary to ensure data is resilient to database failures",1,0,yes,
 T14,"1. Verify that the deployment environment has been optimized for performance, including reducing unnecessary database queries or increasing database concurrency.
 2. Implement proper monitoring and logging to track the impact of changes on system performance and detect any trends or patterns.
-3. Evaluate alternative deployment environments with lower database traffic levels to ensure that the error rate does not continue to increase.",,,,
-T15,(no actions extracted),,,,
+3. Evaluate alternative deployment environments with lower database traffic levels to ensure that the error rate does not continue to increase.",1,1,yes,
+T15,(no actions extracted),0,0,no,
 T16,"1. Check if there are any pending updates or backups for the affected endpoint(s).
 2. Backup and restore the affected database connections before making any further changes.
-3. Check if there are any outstanding issues with the new deployment, such as unresolved errors or performance degradation, and address them before proceeding.",,,,
+3. Check if there are any outstanding issues with the new deployment, such as unresolved errors or performance degradation, and address them before proceeding.",0,1,no,
 T17,"1. Conduct a root cause analysis to identify and resolve the underlying issues
 2. Implement and test a solution to address the root causes of the errors
-3. Communicate with users about the current status of authentication service, including any delays in login attempts or reduced response times caused by errors.",,,,
+3. Communicate with users about the current status of authentication service, including any delays in login attempts or reduced response times caused by errors.",1,0,no,
 T18,"1. Identify the root cause of the issues and prioritize them based on their severity.
 2. Determine the most appropriate remediation action for each issue identified.
-3. Assess the risk associated with each remediation action, including potential impacts on service availability and user experience.",,,,
-T19,(no actions extracted),,,,
+3. Assess the risk associated with each remediation action, including potential impacts on service availability and user experience.",1,0,no,
+T19,(no actions extracted),0,0,no,
 T20,"1. Ramp up database connections: Increase the database connection pool size to provide more resources to handle the increased workload.
 2. Reduce response time for all requests: Improve the server's performance by configuring it with low-latency options, such as caching or load balancing, to ensure that responses are fast and reliable.
-3. (Increase database connection pool size to 50% of available connections.)",,,,
+3. (Increase database connection pool size to 50% of available connections.)",1,2,yes,
 T21,"1. Review and optimize the deployment process or configuration, including monitoring and tuning database settings, optimizing server configurations, and ensuring proper infrastructure setup.
 2. Monitor and analyze the error logs for potential issues such as failed authentication attempts, unauthorized access, or other errors that affect service availability or usability.
-3. Implement automated testing scenarios to identify any potential issues with production code or infrastructure, and fix them before any further activity is undertaken.",,,,
+3. Implement automated testing scenarios to identify any potential issues with production code or infrastructure, and fix them before any further activity is undertaken.",0,1,yes,

@@ -46,7 +46,9 @@ TinyLlama 1.1B and Qwen2.5 3B in which every condition generates its own actions
 context and is parsed in the same way. Splitting one set of instructions over three sequential calls
 did not change decision quality for either model (Qwen2.5: 0.755 vs.\ 0.749, $p=0.63$), while
 latency rose by a factor of 3.1 to 3.4 and token use by 3.3 to 3.8. The low single-agent score in
-the original study is largely an artefact of a strict output parser. These results shape the design
+the original study is largely an artefact of a strict output parser. Blind human ratings confirmed
+that the two structures produce output of equal quality, but for Qwen2.5 they did not correlate with
+decision quality ($\rho=-0.08$), which therefore cannot be used alone at that model size. These results shape the design
 of the Kubernetes study, which we specify in full: system design, fault scenarios, experimental
 protocol, statistical analysis plan and threats to validity.
 \end{abstract}
@@ -750,8 +752,54 @@ database connection pool; 1: one of the two or a plausible alternative; 0: neith
 0--2 (from generic advice to directly actionable), and each list was flagged if any action was
 likely harmful. Agreement is reported as exact agreement and quadratically weighted
 $\kappa$~\cite{cohen1968}, and the mean human score is compared with DQ by Spearman correlation.
-% TODO: insert results from `python human_eval.py score --outdir <model>` for both models:
-% agreement table, Spearman rho between mean human score and DQ, and mean human score per condition.
+The mean human score of a list is the average of both scales over both raters.
+
+\begin{table}[t]
+\centering
+\caption{Human evaluation of 21 outputs per model. Agreement is exact agreement / quadratically
+weighted $\kappa$. Score is the mean human score (0--2); flags count lists marked harmful by at
+least one rater.}
+\label{tab:human}
+\begin{tabular}{llccc}
+\toprule
+ & & \multicolumn{3}{c}{Condition} \\
+\cmidrule(lr){3-5}
+Model & Measure & A1 & A2 & A3 \\
+\midrule
+TinyLlama & Score & 0.50 & 0.64 & 0.61 \\
+ & Mean DQ & 0.478 & 0.555 & 0.433 \\
+ & Harmful flags & 2 & 3 & 3 \\
+Qwen2.5 & Score & 0.82 & 1.82 & 1.82 \\
+ & Mean DQ & 0.734 & 0.760 & 0.736 \\
+ & Harmful flags & 3 & 5 & 4 \\
+\midrule
+\multicolumn{5}{l}{TinyLlama: correctness 0.48 / 0.25, specificity 0.67 / 0.30,
+$\rho_{\mathrm{DQ}}=0.85$} \\
+\multicolumn{5}{l}{Qwen2.5: correctness 0.76 / 0.68, specificity 0.62 / 0.53,
+$\rho_{\mathrm{DQ}}=-0.08$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:human} gives the results. Agreement was fair for TinyLlama ($\kappa=0.25$ and 0.30)
+and moderate to substantial for Qwen2.5 ($\kappa=0.68$ and 0.53). Most TinyLlama lists are vague
+or off target, which makes the distinction between scores of 0 and 1 hard to apply consistently.
+
+For TinyLlama, DQ and the human score agree well (Spearman $\rho=0.85$, $p<0.001$). At this model
+size the main difference between outputs is whether they contain relevant content at all, and DQ
+captures that. For Qwen2.5 the correlation disappears ($\rho=-0.08$, $p=0.72$). Every Qwen2.5 list
+is actionable under DQ, and the metric does not rank them as the raters do. The raters scored A2 and
+A3 far above A1 (1.82 vs.\ 0.82; Mann--Whitney $p=0.003$ for A1 vs.\ A2, seven lists each), mainly
+because A1 lists rarely named both the rollback and the connection pool, while DQ separated the same
+conditions by 0.026. A2 and A3 received the same mean human score ($p=0.94$), which agrees with the
+DQ result that splitting the instructions over three calls gives no gain in quality.
+
+The harmful flag was not reliable. The raters flagged 8 TinyLlama lists and 13 Qwen2.5 lists between
+them but agreed on only one ($\kappa=-0.22$ for both models), so we draw no conclusion about safety
+from it. The planned study will define harmful actions as a closed list in advance (for example,
+deleting data, scaling to zero, or restarting unrelated services) rather than leaving the judgement
+to the rater. With seven lists per cell and a single scenario, these results are a check on the
+metric, not an independent comparison of the conditions.
 
 \section{Candidate Research Gaps Revisited}
 \label{sec:gaps}
@@ -925,8 +973,9 @@ question. We reproduced the closest comparative study and found that its decisio
 reproduce exactly, but that its multi-agent advantage comes from hardcoded actions and a strict
 single-agent parser rather than from decomposition. In a controlled ablation with two models, three
 sequential calls matched one call carrying the same instructions in decision quality while taking
-three to four times as long. We also found that the metric is sensitive enough to parsing that
-architecture claims need human checks. These findings set the controls for the planned closed-loop
+three to four times as long. Blind human ratings agreed that the two structures produce output of
+equal quality. However, decision quality is sensitive to parsing, and for the stronger model it did
+not track human judgement, so claims about architecture need human checks. These findings set the controls for the planned closed-loop
 comparison on Kubernetes, with recovery time and recovery accuracy as the two metrics.
 
 \appendices
