@@ -62,3 +62,37 @@ restarted with the same command. Do not run it alongside the upstream evaluator:
 Ollama container and the timings would interfere.
 
 `dq_scorer_v2.py` is copied unchanged from upstream (MIT licence, see `LICENSE.myantfarm`).
+
+## 3. Second model: Qwen2.5 3B Instruct
+
+Served by a separate, pinned Ollama container so the upstream image stays untouched:
+
+```sh
+docker run -d --name ablation_ollama -p 11435:11434 -v ablation_ollama_models:/root/.ollama ollama/ollama:0.5.7
+```
+
+`ollama pull qwen2.5:3b` failed repeatedly on this machine (TLS handshake timeouts from inside Docker
+to the registry's blob storage), so the weights were taken from the official GGUF release and
+imported with an explicit chat template:
+
+| Item | Value |
+|---|---|
+| Source | https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF, `qwen2.5-3b-instruct-q4_k_m.gguf` |
+| SHA-256 | `626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d` (matches the published LFS hash) |
+| Size | 2,104,932,768 bytes |
+| Modelfile | `ablation/Modelfile.qwen2.5-3b-instruct` (ChatML template with Qwen's default system message) |
+
+Ollama 0.5.7 did not pick up a chat template from the GGUF metadata (`{{ .Prompt }}` only), which is
+why the template is set by hand.
+
+```sh
+docker cp qwen2.5-3b-instruct-q4_k_m.gguf ablation_ollama:/tmp/q.gguf
+docker cp ablation/Modelfile.qwen2.5-3b-instruct ablation_ollama:/tmp/Modelfile
+docker exec ablation_ollama ollama create qwen2.5-3b-instruct -f /tmp/Modelfile
+cd ablation
+python run_ablation.py --url http://localhost:11435 --model qwen2.5-3b-instruct --trials 116 \
+    --out ../results/ablation_qwen2.5-3b.jsonl
+```
+
+On Git Bash for Windows, set `MSYS_NO_PATHCONV=1` before the `docker exec` lines, otherwise the
+container paths are rewritten.

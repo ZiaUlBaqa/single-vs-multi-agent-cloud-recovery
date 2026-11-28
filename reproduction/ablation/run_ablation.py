@@ -163,10 +163,25 @@ def parse_common(text):
     body = re.split(r"ACTIONS?\s*:", text, maxsplit=1, flags=re.IGNORECASE)
     labelled = len(body) == 2
     section = re.split(r"\n\s*RISK\s*:", body[-1], maxsplit=1, flags=re.IGNORECASE)[0]
-    actions = []
+    # A top-level bullet and the more deeply indented lines under it form one
+    # action, so a bold heading with sub-points is not split into several.
+    items, base, in_fence = [], None, False
     for line in section.splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence or not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip())
         m = BULLET.match(line)
-        action = clean_action(m.group(1)) if m else None
+        if m and (base is None or indent <= base):
+            base = indent if base is None else base
+            items.append([m.group(1)])
+        elif items and indent > base:
+            items[-1].append(m.group(1) if m else line.strip())
+    actions = []
+    for parts in items:
+        action = clean_action(" ".join(parts).replace("**", ""))
         if action:
             actions.append(action)
     if not actions:

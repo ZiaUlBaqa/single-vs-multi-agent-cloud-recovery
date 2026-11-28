@@ -1,0 +1,149 @@
+[
+ {
+  "item": "Q01",
+  "condition": "A1",
+  "trial": 13,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.775
+ },
+ {
+  "item": "Q02",
+  "condition": "A2",
+  "trial": 76,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.742
+ },
+ {
+  "item": "Q03",
+  "condition": "A2",
+  "trial": 71,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.7
+ },
+ {
+  "item": "Q04",
+  "condition": "A2",
+  "trial": 53,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.8
+ },
+ {
+  "item": "Q05",
+  "condition": "A2",
+  "trial": 28,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.717
+ },
+ {
+  "item": "Q06",
+  "condition": "A3",
+  "trial": 98,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.642
+ },
+ {
+  "item": "Q07",
+  "condition": "A2",
+  "trial": 114,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.767
+ },
+ {
+  "item": "Q08",
+  "condition": "A1",
+  "trial": 65,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.625
+ },
+ {
+  "item": "Q09",
+  "condition": "A1",
+  "trial": 110,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.8125
+ },
+ {
+  "item": "Q10",
+  "condition": "A2",
+  "trial": 79,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.792
+ },
+ {
+  "item": "Q11",
+  "condition": "A3",
+  "trial": 70,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.767
+ },
+ {
+  "item": "Q12",
+  "condition": "A3",
+  "trial": 107,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.767
+ },
+ {
+  "item": "Q13",
+  "condition": "A3",
+  "trial": 99,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.734
+ },
+ {
+  "item": "Q14",
+  "condition": "A1",
+  "trial": 82,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.775
+ },
+ {
+  "item": "Q15",
+  "condition": "A1",
+  "trial": 40,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.613
+ },
+ {
+  "item": "Q16",
+  "condition": "A1",
+  "trial": 64,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.775
+ },
+ {
+  "item": "Q17",
+  "condition": "A1",
+  "trial": 15,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.763
+ },
+ {
+  "item": "Q18",
+  "condition": "A2",
+  "trial": 113,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.8
+ },
+ {
+  "item": "Q19",
+  "condition": "A3",
+  "trial": 100,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.775
+ },
+ {
+  "item": "Q20",
+  "condition": "A3",
+  "trial": 93,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.7
+ },
+ {
+  "item": "Q21",
+  "condition": "A3",
+  "trial": 73,
+  "model": "qwen2.5-3b-instruct",
+  "dq": 0.767
+ }
+]
