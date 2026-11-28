@@ -1,0 +1,149 @@
+[
+ {
+  "item": "T01",
+  "condition": "A1",
+  "trial": 13,
+  "model": "tinyllama",
+  "dq": 0.475
+ },
+ {
+  "item": "T02",
+  "condition": "A2",
+  "trial": 76,
+  "model": "tinyllama",
+  "dq": 0.542
+ },
+ {
+  "item": "T03",
+  "condition": "A2",
+  "trial": 71,
+  "model": "tinyllama",
+  "dq": 0.5875
+ },
+ {
+  "item": "T04",
+  "condition": "A2",
+  "trial": 53,
+  "model": "tinyllama",
+  "dq": 0.525
+ },
+ {
+  "item": "T05",
+  "condition": "A2",
+  "trial": 28,
+  "model": "tinyllama",
+  "dq": 0.626
+ },
+ {
+  "item": "T06",
+  "condition": "A3",
+  "trial": 98,
+  "model": "tinyllama",
+  "dq": 0.584
+ },
+ {
+  "item": "T07",
+  "condition": "A2",
+  "trial": 114,
+  "model": "tinyllama",
+  "dq": 0.583
+ },
+ {
+  "item": "T08",
+  "condition": "A1",
+  "trial": 65,
+  "model": "tinyllama",
+  "dq": 0.617
+ },
+ {
+  "item": "T09",
+  "condition": "A1",
+  "trial": 110,
+  "model": "tinyllama",
+  "dq": 0.55
+ },
+ {
+  "item": "T10",
+  "condition": "A2",
+  "trial": 79,
+  "model": "tinyllama",
+  "dq": 0.592
+ },
+ {
+  "item": "T11",
+  "condition": "A3",
+  "trial": 70,
+  "model": "tinyllama",
+  "dq": 0.0
+ },
+ {
+  "item": "T12",
+  "condition": "A3",
+  "trial": 107,
+  "model": "tinyllama",
+  "dq": 0.584
+ },
+ {
+  "item": "T13",
+  "condition": "A3",
+  "trial": 99,
+  "model": "tinyllama",
+  "dq": 0.617
+ },
+ {
+  "item": "T14",
+  "condition": "A1",
+  "trial": 82,
+  "model": "tinyllama",
+  "dq": 0.659
+ },
+ {
+  "item": "T15",
+  "condition": "A1",
+  "trial": 40,
+  "model": "tinyllama",
+  "dq": 0.0
+ },
+ {
+  "item": "T16",
+  "condition": "A1",
+  "trial": 64,
+  "model": "tinyllama",
+  "dq": 0.525
+ },
+ {
+  "item": "T17",
+  "condition": "A1",
+  "trial": 15,
+  "model": "tinyllama",
+  "dq": 0.517
+ },
+ {
+  "item": "T18",
+  "condition": "A2",
+  "trial": 113,
+  "model": "tinyllama",
+  "dq": 0.433
+ },
+ {
+  "item": "T19",
+  "condition": "A3",
+  "trial": 100,
+  "model": "tinyllama",
+  "dq": 0.0
+ },
+ {
+  "item": "T20",
+  "condition": "A3",
+  "trial": 93,
+  "model": "tinyllama",
+  "dq": 0.659
+ },
+ {
+  "item": "T21",
+  "condition": "A3",
+  "trial": 73,
+  "model": "tinyllama",
+  "dq": 0.584
+ }
+]
