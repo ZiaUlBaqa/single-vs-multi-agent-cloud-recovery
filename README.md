@@ -1,4 +1,4 @@
-# Single- vs Multi-Agent LLM Cloud Fault Recovery (G08)
+# Single- vs Multi-Agent LLM Cloud Fault Recovery
 
 - `reproduction/` – reproduction of MyAntFarm.ai (arXiv:2511.15755): notes, scripts, measured results.
 - `external/myantfarm-ai/` – upstream code (not committed). Recreate with:

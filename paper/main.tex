@@ -21,17 +21,11 @@
 A Research Proposal and a Reproduction of MyAntFarm.ai}
 
 \author{
-\IEEEauthorblockN{Muhammad Zia Ul Baqa (Group Leader)}
-\IEEEauthorblockA{Group G08, Section A\\
-Cloud Computing 100-Day Research Assignment}
+\IEEEauthorblockN{Muhammad Zia Ul Baqa}
 \and
 \IEEEauthorblockN{Jawad Ali Kharal}
-\IEEEauthorblockA{Group G08, Section A\\
-Cloud Computing 100-Day Research Assignment}
 \and
 \IEEEauthorblockN{Basharat Hussain}
-\IEEEauthorblockA{Supervisor\\
-Cloud Computing 100-Day Research Assignment}
 }
 
 \maketitle
@@ -423,8 +417,9 @@ arXiv:2511.15755; v1 November 2025, v2 January 2026) that has not been peer revi
 \textbf{Why chosen.} It is the only study we found that directly compares single-agent and
 multi-agent LLM designs on identical incident input, and it is light enough to run on a laptop.
 
-\textbf{Venue caveat.} The venue is weaker than the assignment's preference for a strong venue. Our
-related-work base also includes the peer-reviewed AIOpsLab (MLSys 2025) and Stratus (NeurIPS 2025).
+\textbf{Venue caveat.} The study has not been peer reviewed, which is one reason a reproduction is
+useful. Our related-work base also includes the peer-reviewed AIOpsLab (MLSys 2025) and Stratus
+(NeurIPS 2025).
 
 \subsection{Problem and Approach of the Original Paper}
 During a production incident, telemetry arrives within seconds, but an actionable diagnosis usually
@@ -959,17 +954,6 @@ and exact software and model versions are available at
 Seeds are fixed for every model call in the ablation, and the reproduced C1 values match the
 original exactly. The planned agents act only inside a disposable namespace on a local cluster, so
 no external or production system is touched, and no personal data is used.
-
-\section{Open Questions for the Mentor}
-\begin{enumerate}
-\item Is a non-peer-reviewed preprint acceptable as the reproduced paper, given that it is the
-closest single-versus-multi-agent study and that our reproduction documents its weaknesses?
-\item Is a text-only paper acceptable given the multimodal preference?
-\item Should the planned study keep a decision-support component alongside closed-loop recovery,
-so that its results connect directly to this reproduction?
-\item Is a local 3B model sufficient for the Kubernetes study, or should a larger hosted model be
-added as a second condition?
-\end{enumerate}
 
 \section{Conclusion}
 Whether to give cloud fault recovery to one agent or to several specialised agents is an open design
