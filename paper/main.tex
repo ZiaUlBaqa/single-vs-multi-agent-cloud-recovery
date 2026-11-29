@@ -57,6 +57,7 @@ Kubernetes, reproducibility
 \end{IEEEkeywords}
 
 \section{Introduction}
+\label{sec:intro}
 
 When something goes wrong in a cloud system, for example a service crashes, memory runs out, or a
 network connection fails, someone or something needs to notice the problem, work out the cause, and
@@ -64,21 +65,229 @@ fix it. This used to be a human engineer on call, but cloud providers and compan
 hand this job over to AI agents so that recovery happens faster and without waking someone up at
 3~a.m.
 
+Much of this work is routine. A bad rollout is rolled back, a container that keeps running out of
+memory gets a higher limit, a crashed pod is restarted. What takes time is reading dashboards, logs
+and the deployment history to decide which of these is needed, and every minute spent on that is a
+minute of degraded service~\cite{beyer2016}. Large language models (LLMs) can now do part of this
+reading: they have been used to summarise incidents, propose root causes and suggest
+repairs~\cite{chen2024rca,zhang2025survey}. The open question is no longer whether an LLM can help,
+but how a recovery system built around one should be organised.
+
 A basic design decision comes up as soon as one tries to build such a system: should one AI agent be
 responsible for the whole job (watching the system, figuring out what broke, and fixing it), or
 should the job be split between several smaller agents that each specialise in one part of it,
 similar to how a hospital has a triage nurse, a doctor who diagnoses, and a surgeon who treats?
 Companies building AIOps tools already make this choice in practice, but largely on intuition and
-engineering convenience rather than controlled evidence. We want to test it.
+engineering convenience rather than controlled evidence.
 
-\textbf{Contributions.} This paper (i) states a controlled research design for comparing single-agent
-and multi-agent cloud fault recovery; (ii) reports a reproduction of the closest existing comparative
-study, MyAntFarm.ai~\cite{drammeh2025}, against predictions recorded before the run; (iii) documents
-discrepancies between that paper, its README and its code; (iv) reports an ablation on two models
-that separates the effect of decomposition from those of prompt content and output parsing; and
-(v) uses these findings to revise the design of the Kubernetes study.
+The evidence that exists is thin. Multi-agent systems for cloud operations are usually built and
+evaluated on their own, with no single-agent baseline run under the same
+conditions~\cite{chen2025aiopslab,chen2025stratus}. The one study we found that compares the two
+directly, MyAntFarm.ai~\cite{drammeh2025}, reports that a multi-agent pipeline produces an actionable
+recommendation in every trial while a single LLM call almost never does. We wanted to know
+whether that result holds before building on it.
+
+We therefore reproduced MyAntFarm.ai from its public code, with predictions written down before
+the run, and read the code to explain the results. We then ran a controlled ablation on two open
+models in which the single-agent and multi-agent conditions get the same context and instructions
+and differ only in how the instructions are split across calls, and checked the scoring metric
+against blind human ratings. The original advantage does not come from decomposition, and these
+findings set the controls for the Kubernetes study we propose (Fig.~\ref{fig:overview}).
+
+\textbf{Contributions.} The paper makes five contributions:
+\begin{itemize}
+\item \textbf{Study design:} a controlled design for closed-loop recovery on Kubernetes
+(Sections~\ref{sec:method}--\ref{sec:stats}).
+\item \textbf{Reproduction of MyAntFarm.ai:} a full re-run checked against pre-recorded predictions
+(Section~\ref{sec:res-repro}).
+\item \textbf{Discrepancies in the original materials:} a check of the paper against its README and
+code (Section~\ref{sec:res-disc}).
+\item \textbf{Effect of decomposition:} an ablation on two models that separates decomposition from
+prompt content and parsing (Section~\ref{sec:res-abl}).
+\item \textbf{Validity of the decision-quality metric:} a parsing sensitivity analysis and a blind
+human evaluation (Section~\ref{sec:res-metric}).
+\end{itemize}
+
+\clearpage
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily,
+  panel/.style={rounded corners=5pt, line width=0.7pt},
+  head/.style={rounded corners=4pt, text=white, font=\sffamily\bfseries\large, minimum height=8.5mm,
+               text width=40mm, align=center},
+  sub/.style={font=\sffamily\bfseries\footnotesize},
+  card/.style={rounded corners=2.5pt, fill=white, line width=0.5pt, text width=38mm, align=left,
+               font=\sffamily\scriptsize, inner sep=3.5pt},
+  chip/.style={rounded corners=2pt, line width=0.5pt, font=\sffamily\scriptsize, text width=37mm,
+               inner sep=3pt, align=left},
+  mini/.style={rounded corners=2pt, line width=0.5pt, font=\sffamily\tiny\bfseries, inner sep=2.5pt,
+               fill=white},
+  key/.style={rounded corners=3pt, line width=0.8pt, text width=38mm, align=left,
+              font=\sffamily\scriptsize, inner sep=4pt, minimum height=21mm},
+  flow/.style={-{Stealth[length=2.6mm,width=2.2mm]}, line width=1.5pt, draw=black!50},
+  sm/.style={-{Stealth[length=1.4mm]}, line width=0.6pt},
+]
+\definecolor{cA}{HTML}{1F5FA8}
+\definecolor{cB}{HTML}{D2691E}
+\definecolor{cC}{HTML}{2E8B57}
+\definecolor{cD}{HTML}{7B3F9E}
+\definecolor{bad}{HTML}{C0392B}
+
+\def\H{12.6}
+\foreach \x/\c in {0/cA, 4.75/cB, 9.5/cC, 14.25/cD}{
+  \fill[\c!6, panel] (\x,0) rectangle ++(4.4,-\H);
+  \draw[\c!55, panel] (\x,0) rectangle ++(4.4,-\H);
+}
+
+% ---------- headers ----------
+\node[head, fill=cA] at (2.2,-0.6) {1\quad Reproduce};
+\node[head, fill=cB] at (6.95,-0.6) {2\quad Ablate};
+\node[head, fill=cC] at (11.7,-0.6) {3\quad Validate};
+\node[head, fill=cD] at (16.45,-0.6) {4\quad Propose};
+\draw[flow] (4.43,-0.6) -- (4.72,-0.6);
+\draw[flow] (9.18,-0.6) -- (9.47,-0.6);
+\draw[flow] (13.93,-0.6) -- (14.22,-0.6);
+\node[sub, cA!80!black] at (2.2,-1.4) {MyAntFarm.ai as published};
+\node[sub, cB!80!black] at (6.95,-1.4) {Is decomposition the cause?};
+\node[sub, cC!80!black] at (11.7,-1.4) {Can the metric be trusted?};
+\node[sub, cD!80!black] at (16.45,-1.4) {Closed-loop Kubernetes study};
+
+% ================= 1: reproduction =================
+\node[card, draw=cA!60, anchor=north] at (2.2,-1.8) {%
+  \textbf{Incident (synthetic)}\\
+  auth-service rollout v2.4.0\\
+  45\% errors, DB pool at 85\%\\
+  expected fix: roll back to v2.3.0};
+\node[chip, draw=cA, fill=cA!14, anchor=north] at (2.2,-3.35) {\textbf{C1}\; simulated manual baseline};
+\node[chip, draw=cA, fill=cA!14, anchor=north] at (2.2,-3.95) {\textbf{C2}\; one call, strict parser};
+\node[chip, draw=cA, fill=cA!14, anchor=north] at (2.2,-4.55) {\textbf{C3}\; two calls, fixed action list};
+\node[card, draw=bad!70, fill=bad!5, anchor=north] at (2.2,-5.35) {%
+  \textcolor{bad}{\textbf{What the code shows}}\\[1pt]
+  $\bullet$ C3 actions are hardcoded\\
+  $\bullet$ C2 output replaced by default\\
+  \phantom{$\bullet$} actions in 115 of 116 trials\\
+  $\bullet$ C3 sees a truncated context};
+\node[font=\sffamily\tiny\bfseries, cA!80!black, anchor=west] at (0.3,-7.45) {Decision quality (DQ), full re-run};
+\fill[cA!45] (0.3,-7.75) rectangle ++(1.40,-0.38);
+\node[font=\sffamily\tiny\bfseries, anchor=west] at (0.32,-7.94) {C2};
+\node[font=\sffamily\scriptsize\bfseries, cA!80!black, anchor=west] at (1.75,-7.94) {0.400};
+\fill[cA] (0.3,-8.3) rectangle ++(2.42,-0.38);
+\node[font=\sffamily\tiny\bfseries, white, anchor=west] at (0.32,-8.49) {C3};
+\node[font=\sffamily\scriptsize\bfseries, cA!80!black, anchor=west] at (2.77,-8.49) {0.692};
+\node[font=\sffamily\tiny, bad, anchor=west] at (0.3,-8.95) {same in every trial: no model involved};
+\node[card, draw=cA!60, anchor=north] at (2.2,-9.3) {%
+  348 trials in 30.7 min (TinyLlama)};
+\node[key, draw=cA, fill=cA!16, anchor=south] at (2.2,-\H+0.2) {%
+  \textbf{Result}\\[2pt]
+  DQ reproduces exactly, but the\\
+  multi-agent advantage is not\\
+  produced by the model.\\[1pt]
+  6 of 7 consistency checks fail};
+
+% ================= 2: ablation =================
+\node[card, draw=cB!60, anchor=north] at (6.95,-1.8) {%
+  \textbf{Held equal}\\
+  same context, parser and seeds;\\
+  116 trials per condition and model};
+\node[chip, draw=cB, fill=cB!12, anchor=north] at (6.95,-3.15) {\textbf{A0}\; upstream prompt and parser};
+\node[chip, draw=cB, fill=cB!12, anchor=north] at (6.95,-3.75) {\textbf{A1}\; upstream prompt, our parser};
+\node[chip, draw=cB, fill=cB!12, anchor=north] at (6.95,-4.35) {\textbf{A2}\; one call, full instructions};
+\node[chip, draw=cB, fill=cB!28, anchor=north] (a3) at (6.95,-4.95) {\textbf{A3}\; same instructions, 3 calls};
+\node[mini, draw=cB] (d1) at (5.72,-5.9) {Diagnose};
+\node[mini, draw=cB] (d2) at (6.95,-5.9) {Plan};
+\node[mini, draw=cB] (d3) at (8.12,-5.9) {Risk};
+\draw[sm, cB] (d1) -- (d2); \draw[sm, cB] (d2) -- (d3);
+\draw[cB!70, densely dashed, line width=0.5pt] (a3.south) -- (d2.north);
+\node[font=\sffamily\tiny\bfseries, cB!80!black] at (6.95,-6.6) {Qwen2.5 3B: latency (s), DQ above bars};
+\begin{axis}[
+  at={(4.95cm,-9.45cm)}, anchor=south west, width=4.65cm, height=3.75cm,
+  ybar, bar width=9pt, ymin=0, ymax=74, axis lines*=left,
+  symbolic x coords={A0,A1,A2,A3}, xtick=data, ytick={0,20,40,60},
+  tick label style={font=\sffamily\tiny},
+  nodes near coords={\pgfplotspointmeta}, point meta=explicit symbolic,
+  every node near coord/.append style={font=\sffamily\tiny\bfseries, cB!75!black},
+  enlarge x limits=0.18, axis line style={black!45}, tick style={black!45},
+]
+\addplot[fill=cB!60, draw=cB] coordinates {(A0,9.1)[.718] (A1,9.1)[.728] (A2,19.0)[.755] (A3,65.5)[.749]};
+\end{axis}
+\node[key, draw=cB, fill=cB!16, anchor=south] at (6.95,-\H+0.2) {%
+  \textbf{Result}\\[2pt]
+  A3 vs.\ A2: DQ 0.749 vs.\ 0.755,\\
+  $p=0.63$. \textbf{Same quality,}\\
+  \textbf{3.4$\times$ slower.}\\[1pt]
+  Same pattern with TinyLlama 1.1B};
+
+% ================= 3: metric validity =================
+\node[card, draw=cC!60, anchor=north] at (11.7,-1.8) {%
+  \textbf{DQ} $= 0.40\,V + 0.30\,S + 0.30\,R$\\
+  validity, keyword specificity and overlap with one reference sentence};
+\node[card, draw=cC!60, anchor=north] at (11.7,-3.15) {%
+  \textbf{Parsing sensitivity}\\
+  parser rules alone move DQ by up to 0.14 and once produced a false
+  ``significant'' A3 deficit};
+\node[card, draw=cC!60, anchor=north] at (11.7,-4.85) {%
+  \textbf{Blind human ratings}\\
+  42 outputs and two raters, scoring correctness, specificity and harm};
+\node[font=\sffamily\tiny\bfseries, cC!75!black] at (11.7,-6.4) {Spearman $\rho$, human score vs.\ DQ};
+\draw[black!40, line width=0.5pt] (11.0,-6.55) -- (11.0,-7.95);
+\fill[cC!75] (11.0,-6.7) rectangle ++(2.3,-0.4);
+\node[font=\sffamily\tiny\bfseries, anchor=east, cC!75!black] at (10.95,-6.9) {TinyLlama};
+\node[font=\sffamily\scriptsize\bfseries, anchor=west, cC!75!black] at (13.33,-6.9) {0.85};
+\fill[bad!75] (11.0,-7.35) rectangle ++(-0.22,-0.4);
+\node[font=\sffamily\tiny\bfseries, anchor=east, bad] at (10.75,-7.55) {Qwen2.5};
+\node[font=\sffamily\scriptsize\bfseries, anchor=west, bad] at (11.05,-7.55) {$-$0.08};
+\node[font=\sffamily\tiny, black!55] at (11.0,-8.12) {0};
+\node[card, draw=cC!60, anchor=north] at (11.7,-8.5) {%
+  raters: A2 and A3 equal (1.82),\\
+  A1 far lower (0.82)};
+\node[key, draw=cC, fill=cC!16, anchor=south] at (11.7,-\H+0.2) {%
+  \textbf{Result}\\[2pt]
+  DQ follows human judgement for\\
+  the weaker model only, so claims\\
+  about architecture need\\
+  \textbf{human checks}};
+
+% ================= 4: proposal =================
+\node[card, draw=cD!60, anchor=north] at (16.45,-1.8) {%
+  \textbf{Test bed}\\
+  kind cluster, Prometheus, Chaos Mesh};
+\node[font=\sffamily\tiny\bfseries, cD!80!black] at (16.45,-3.05) {injected faults};
+\foreach \i/\x in {1/14.95, 2/15.95, 3/16.95, 4/17.95}
+  \node[mini, draw=cD, fill=cD!14, font=\sffamily\scriptsize\bfseries] at (\x,-3.45) {S\i};
+\node[font=\sffamily\tiny, cD!80!black, text width=40mm, align=center] at (16.45,-4.0)
+  {bad rollout, low memory limit,\\ network delay, compound};
+\node[chip, draw=cD, fill=white, align=center, anchor=north] at (16.45,-4.5) {\textbf{Single agent}: all three steps};
+\node[mini, draw=cD] (m1) at (15.2,-5.4) {Detector};
+\node[mini, draw=cD] (m2) at (16.45,-5.4) {Diagnoser};
+\node[mini, draw=cD] (m3) at (17.67,-5.4) {Actor};
+\draw[sm, cD] (m1) -- (m2); \draw[sm, cD] (m2) -- (m3);
+\node[chip, draw=cD!60, fill=cD!6, align=center, densely dashed, anchor=north] at (16.45,-5.9) {No-agent control};
+\node[card, draw=cD!60, anchor=north] at (16.45,-6.8) {%
+  \textbf{Controls taken from steps 1--3}\\[1pt]
+  $\bullet$ equal context for every agent\\
+  $\bullet$ one harness and one parser\\
+  $\bullet$ raw output kept for audit\\
+  $\bullet$ faults persist until repaired};
+\node[card, draw=cD!60, anchor=north] at (16.45,-8.75) {%
+  4 faults $\times$ 3 setups $\times$ 20 runs};
+\node[key, draw=cD, fill=cD!16, anchor=south] at (16.45,-\H+0.2) {%
+  \textbf{Measured}\\[2pt]
+  recovery time and recovery\\
+  accuracy for 240 runs, with the\\
+  analysis fixed in advance};
+\end{tikzpicture}}
+\caption{Overview of the work. (1) The published MyAntFarm.ai pipeline is re-run and its code read.
+(2) A controlled ablation separates decomposition from parsing and prompt content. (3) The
+decision-quality metric is checked against parsing choices and blind human ratings. (4) The findings
+set the controls for the proposed closed-loop study on Kubernetes.}
+\label{fig:overview}
+\end{figure*}
 
 \section{Background}
+\label{sec:background}
 
 \subsection{Faults in Cloud Systems}
 Modern cloud applications run as many small containerised services orchestrated by a platform such
@@ -109,6 +318,7 @@ distort information. Which effect dominates in cloud fault recovery is the quest
 addresses.
 
 \section{Related Work and Research Gap}
+\label{sec:related}
 
 Projects such as SRE-agent~\cite{sreagent} and AIOpsLab~\cite{chen2025aiopslab} build multi-agent
 systems for Kubernetes incident response, Stratus~\cite{chen2025stratus} presents a multi-agent
@@ -151,9 +361,7 @@ with detection and diagnosis accuracy as secondary measures \\
 \end{tabular}
 \end{table}
 
-\section{Research Question and Objectives}
-
-\subsection{Primary Research Question}
+\subsection{Research Question}
 In case of a failure event in a cloud environment, does having one agent deal with the entire
 recovery process, or having multiple agents each working on a separate sub-phase (detection,
 diagnosis and action), perform better, measured by recovery time and recovery accuracy?
@@ -172,6 +380,7 @@ complexity.
 \end{enumerate}
 
 \section{Proposed Methodology}
+\label{sec:method}
 
 \subsection{Test Environment}
 We will run a local Kubernetes cluster with kind~\cite{kind}, which runs cluster nodes as Docker
@@ -401,7 +610,7 @@ classified, for example a wrong diagnosis, a correct diagnosis with a wrong acti
 hand-off between agents.
 \end{itemize}
 
-\section{Reproduction Study: Baseline Paper}
+\section{Reproduction and Ablation Setup}
 \label{sec:repro}
 
 Predictions in this section and the next were recorded on 10~October~2026, before any code was
@@ -476,8 +685,49 @@ Compose 2.40.3. The upstream pipeline ran unchanged on its pinned Ollama 0.1.32 
 pre-run draft assumed an older 4-core laptop with 8~GB RAM; the machine actually used is faster, which
 affects latency but not DQ.
 
-\section{Reproduction Results}
-\label{sec:reproresults}
+\subsection{Ablation Design}
+\label{sec:ablation}
+To separate decomposition from the other differences between C2 and C3, we re-implemented the
+conditions in Table~\ref{tab:ablation} in a single runner that calls Ollama directly. Every condition
+receives the full incident context and uses the same model, temperature (0.7) and output limit
+(512 tokens). Trial $i$ uses seed $42+i$ in every condition, and the order of conditions within a
+trial is shuffled. A0 and A1 share prompt and seed, and their raw outputs were identical in all 116
+TinyLlama trials, which confirms that generation is repeatable. Raw output is stored with every trial.
+All conditions except A0 use one common parser. It accepts bulleted or numbered actions, merges a
+top-level bullet with the indented lines under it, and discards lines that restate the incident
+telemetry or copy the prompt's placeholders. Each trial is scored with the unchanged upstream DQ
+scorer. The published C3 serves as the reference multi-agent condition.
+
+\begin{table}[t]
+\caption{Ablation conditions.}
+\label{tab:ablation}
+\centering
+\small
+\begin{tabular}{@{}lP{0.42\columnwidth}P{0.34\columnwidth}@{}}
+\toprule
+ID & Condition & Isolates \\
+\midrule
+A0 & Upstream C2 prompt and parser, including its default actions & Replicates C2 \\
+A1 & Upstream C2 prompt, common parser, no defaults & Effect of the parser \\
+A2 & One call with diagnosis, remediation and risk instructions & Prompt content (A1 vs.\ A2) \\
+A3 & The A2 instructions split over three sequential calls: diagnose, plan, assess risk & Decomposition
+(A2 vs.\ A3) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We ran 116 trials per condition with two models: TinyLlama 1.1B on the upstream Ollama 0.1.32, and
+Qwen2.5 3B Instruct~\cite{qwen2025} (Q4\_K\_M GGUF from the official release, SHA-256 verified) on
+Ollama 0.5.7. The two runs took 2~h~3~min and 3~h~19~min, with no failed model calls.
+
+\section{Results}
+\label{sec:results}
+Subsections~\ref{sec:res-repro}--\ref{sec:res-metric} report the results for the second to fifth
+contributions listed in Section~\ref{sec:intro}, in the same order; the first contribution, the study
+design, is given in Sections~\ref{sec:method}--\ref{sec:stats}.
+
+\subsection{Reproduction of MyAntFarm.ai}
+\label{sec:res-repro}
 
 Table~\ref{tab:repro} compares the original values, our pre-run predictions and the measured values
 from a full run of 348 trials. No trial used the evaluator's fallback path.
@@ -516,10 +766,10 @@ than to every trial request. C3 is 1.5~s faster than C2 (95\% CI 1.0 to 1.9~s, C
 $\delta=-0.47$), which supports the paper's claim of similar latency, but for a reason the paper does
 not describe.
 
-\section{Consistency Checks on the Original Materials}
-\label{sec:consistency}
+\subsection{Discrepancies in the Original Materials}
+\label{sec:res-disc}
 
-\subsection{Paper and README}
+\subsubsection{Paper and README}
 We compared the paper with the repository README before running anything, and re-checked each point
 after the run.
 \begin{itemize}
@@ -541,7 +791,7 @@ planned, and no Phase 2 results are provided.
 \end{itemize}
 Six of these seven checks reveal a discrepancy; the arithmetic check does not.
 
-\subsection{Code-Level Findings}
+\subsubsection{Code-Level Findings}
 \label{sec:codefindings}
 Reading the services at commit \texttt{97ba490} showed the following.
 \begin{enumerate}
@@ -568,44 +818,8 @@ fallback trials.
 \item \textbf{Raw model output is not stored}, so failed parses cannot be inspected after a run.
 \end{enumerate}
 
-\section{Ablation: Is Decomposition the Cause?}
-\label{sec:ablation}
-
-\subsection{Design}
-To separate decomposition from the other differences between C2 and C3, we re-implemented the
-conditions in Table~\ref{tab:ablation} in a single runner that calls Ollama directly. Every condition
-receives the full incident context and uses the same model, temperature (0.7) and output limit
-(512 tokens). Trial $i$ uses seed $42+i$ in every condition, and the order of conditions within a
-trial is shuffled. A0 and A1 share prompt and seed, and their raw outputs were identical in all 116
-TinyLlama trials, which confirms that generation is repeatable. Raw output is stored with every trial.
-All conditions except A0 use one common parser. It accepts bulleted or numbered actions, merges a
-top-level bullet with the indented lines under it, and discards lines that restate the incident
-telemetry or copy the prompt's placeholders. Each trial is scored with the unchanged upstream DQ
-scorer. The published C3 serves as the reference multi-agent condition.
-
-\begin{table}[t]
-\caption{Ablation conditions.}
-\label{tab:ablation}
-\centering
-\small
-\begin{tabular}{@{}lP{0.42\columnwidth}P{0.34\columnwidth}@{}}
-\toprule
-ID & Condition & Isolates \\
-\midrule
-A0 & Upstream C2 prompt and parser, including its default actions & Replicates C2 \\
-A1 & Upstream C2 prompt, common parser, no defaults & Effect of the parser \\
-A2 & One call with diagnosis, remediation and risk instructions & Prompt content (A1 vs.\ A2) \\
-A3 & The A2 instructions split over three sequential calls: diagnose, plan, assess risk & Decomposition
-(A2 vs.\ A3) \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-We ran 116 trials per condition with two models: TinyLlama 1.1B on the upstream Ollama 0.1.32, and
-Qwen2.5 3B Instruct~\cite{qwen2025} (Q4\_K\_M GGUF from the official release, SHA-256 verified) on
-Ollama 0.5.7. The two runs took 2~h~3~min and 3~h~19~min, with no failed model calls.
-
-\subsection{Results}
+\subsection{Effect of Decomposition}
+\label{sec:res-abl}
 Table~\ref{tab:ablresults} reports the results and Table~\ref{tab:ablcomp} the planned comparisons.
 Fig.~\ref{fig:tradeoff} shows decision quality against latency.
 
@@ -708,7 +922,6 @@ A0 and A1 have the same latency because they share model output.}
 \label{fig:tradeoff}
 \end{figure}
 
-\subsection{Interpretation}
 \textbf{The single-agent score in the original study is a parser artefact.} A0 replicates C2 (0.405,
 2 of 116 actionable, against 2 of 115 in the paper). Reading the same model output with the common
 parser raises DQ to 0.548 and the actionable share from 2\% to 75\%. With Qwen2.5, which follows the
@@ -729,7 +942,11 @@ longer answers.
 single call with the upstream prompt and parser, scores above the 0.692 that C3 obtains from
 hardcoded actions.
 
-\subsection{Sensitivity to Parsing}
+\subsection{Validity of the Decision-Quality Metric}
+\label{sec:res-metric}
+Two analyses test whether DQ can carry conclusions about architecture: its sensitivity to the output parser, and its agreement with blind human ratings.
+
+\subsubsection{Sensitivity to Parsing}
 \label{sec:parsing}
 Two revisions of the common parser were made after inspecting raw output, and both were applied to
 the stored text rather than by re-running models. The first version accepted restated telemetry
@@ -742,7 +959,7 @@ A3 deficit of $-0.032$ [$-0.050$, $-0.014$] ($p=0.013$). Merging sub-points into
 removed it ($-0.007$, $p=0.63$). That a parsing rule can create or remove a significant result is
 direct evidence that DQ alone is too fragile to support claims about agent architecture.
 
-\subsection{Human Evaluation}
+\subsubsection{Human Evaluation}
 \label{sec:human}
 Because DQ rewards keywords and length, we drew a stratified random sample of 21 outputs per model
 (seven each from A1, A2 and A3) and had both authors rate each extracted action list independently
