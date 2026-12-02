@@ -31,23 +31,24 @@ A Research Proposal and a Reproduction of MyAntFarm.ai}
 \maketitle
 
 \begin{abstract}
-\normalfont\normalsize
-Cloud providers are increasingly handing incident response to AI agents so that recovery is faster. A basic design decision follows: should one agent handle
+Cloud providers are increasingly handing incident response to AI agents so that recovery is faster
+and does not depend on an on-call engineer. A basic design decision follows: should one agent handle
 detection, diagnosis and repair, or should the job be split across specialised agents? We propose a
 controlled comparison of a single-agent and a multi-agent recovery setup on the same Kubernetes test
 environment, with the same injected faults and the same two metrics, recovery time and recovery
 accuracy. As a first step we reproduced the closest existing single-versus-multi-agent study,
 MyAntFarm.ai. The published decision-quality scores reproduce exactly (0.400 for the single agent,
-0.692 for the multi-agent pipeline), but the multi-agent actions are hardcoded, so its score does
-not depend on the model. We then ran a four-condition ablation with
+0.692 for the multi-agent pipeline), but inspection of the code shows that the multi-agent actions
+are hardcoded, so its score does not depend on the model. We then ran a four-condition ablation with
 TinyLlama 1.1B and Qwen2.5 3B in which every condition generates its own actions from the same
-context with the same parser. Splitting one set of instructions over three sequential calls
+context and is parsed in the same way. Splitting one set of instructions over three sequential calls
 did not change decision quality for either model (Qwen2.5: 0.755 vs.\ 0.749, $p=0.63$), while
 latency rose by a factor of 3.1 to 3.4 and token use by 3.3 to 3.8. The low single-agent score in
 the original study is largely an artefact of a strict output parser. Blind human ratings confirmed
 that the two structures produce output of equal quality, but for Qwen2.5 they did not correlate with
 decision quality ($\rho=-0.08$), which therefore cannot be used alone at that model size. These results shape the design
-of the Kubernetes study, which we specify in full.
+of the Kubernetes study, which we specify in full: system design, fault scenarios, experimental
+protocol, statistical analysis plan and threats to validity.
 \end{abstract}
 
 \begin{IEEEkeywords}
