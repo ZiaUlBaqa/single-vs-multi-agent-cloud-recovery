@@ -806,38 +806,40 @@ hardcoded actions.
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  width=\columnwidth, height=5.6cm,
+  width=1.04\columnwidth, height=7.2cm,
   xmode=log, log basis x=10,
   xmin=6, xmax=100, ymin=0.35, ymax=0.82,
   xtick={8,10,20,40,80}, xticklabels={8,10,20,40,80},
   xlabel={Mean T2U (s, log scale)}, ylabel={Mean DQ},
-  legend pos=south east, legend style={font=\scriptsize},
-  tick label style={font=\scriptsize}, label style={font=\small},
+  legend pos=south east, legend style={font=\footnotesize},
+  tick label style={font=\footnotesize}, label style={font=\small},
+  every axis plot/.append style={mark size=2.4pt, line width=0.6pt},
   nodes near coords, point meta=explicit symbolic,
-  every node near coord/.append style={font=\tiny, anchor=south west, inner sep=1pt},
+  visualization depends on={value \thisrow{anc} \as \anc},
+  every node near coord/.append style={font=\scriptsize, anchor=\anc, inner sep=2pt},
 ]
 \addplot+[only marks, mark=*, error bars/.cd, y dir=both, y explicit]
   table[x=t, y=dq, y error plus=ep, y error minus=em, meta=lab] {
-  t     dq     ep     em     lab
-  9.7   0.405  0.007  0.005  A0
-  9.7   0.548  0.019  0.020  A1
-  10.8  0.548  0.024  0.027  A2
-  33.4  0.511  0.041  0.044  A3
+  t     dq     ep     em     lab  anc
+  9.7   0.405  0.007  0.005  A0   west
+  9.7   0.548  0.019  0.020  A1   east
+  10.8  0.548  0.024  0.027  A2   west
+  33.4  0.511  0.041  0.044  A3   west
 };
 \addlegendentry{TinyLlama 1.1B}
 \addplot+[only marks, mark=square*, error bars/.cd, y dir=both, y explicit]
   table[x=t, y=dq, y error plus=ep, y error minus=em, meta=lab] {
-  t     dq     ep     em     lab
-  9.1   0.718  0.013  0.014  A0
-  9.1   0.728  0.012  0.012  A1
-  19.0  0.755  0.010  0.010  A2
-  65.5  0.749  0.010  0.012  A3
+  t     dq     ep     em     lab  anc
+  9.1   0.718  0.013  0.014  A0   east
+  9.1   0.728  0.012  0.012  A1   west
+  19.0  0.755  0.010  0.010  A2   west
+  65.5  0.749  0.010  0.012  A3   west
 };
 \addlegendentry{Qwen2.5 3B}
 \addplot+[only marks, mark=triangle*, mark size=3pt]
   table[x=t, y=dq, meta=lab] {
-  t     dq     lab
-  7.1   0.692  C3
+  t     dq     lab  anc
+  7.1   0.692  C3   north
 };
 \addlegendentry{Published C3}
 \end{axis}
