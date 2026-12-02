@@ -380,23 +380,24 @@ the cluster.
 
 \begin{figure}[t]
 \centering
+\resizebox{\columnwidth}{!}{%
 \begin{tikzpicture}[
-  box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum height=6mm,
-              inner sep=3pt},
-  arr/.style={-{Stealth[length=1.6mm]}}]
-\node[font=\scriptsize\bfseries, anchor=west] at (-0.3,0.65) {(a) Single agent};
+  box/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=10mm,
+              inner sep=3pt, line width=0.6pt},
+  arr/.style={-{Stealth[length=2mm]}, line width=0.6pt}]
+\node[font=\small\bfseries, anchor=west] at (-0.6,0.95) {(a) Single agent};
 \node[box] (o1) at (0.4,0) {Metrics and\\events};
-\node[box, right=4mm of o1] (s) {Single agent\\detect, diagnose, act};
-\node[box, right=4mm of s] (k1) {Kubernetes\\actions};
+\node[box, right=6mm of o1, minimum width=38mm] (s) {Single agent\\detect, diagnose, act};
+\node[box, right=6mm of s] (k1) {Kubernetes\\actions};
 \draw[arr] (o1) -- (s); \draw[arr] (s) -- (k1);
-\node[font=\scriptsize\bfseries, anchor=west] at (-0.3,-0.85) {(b) Multi-agent};
-\node[box] (o2) at (0.4,-1.5) {Metrics and\\events};
-\node[box, right=3mm of o2] (d) {Detector};
-\node[box, right=3mm of d] (g) {Diagnoser};
-\node[box, right=3mm of g] (a) {Actor};
-\node[box, right=3mm of a] (k2) {Kubernetes\\actions};
+\node[font=\small\bfseries, anchor=west] at (-0.6,-1.25) {(b) Multi-agent};
+\node[box] (o2) at (0.4,-2.2) {Metrics and\\events};
+\node[box, right=4mm of o2] (d) {Detector};
+\node[box, right=4mm of d] (g) {Diagnoser};
+\node[box, right=4mm of g] (a) {Actor};
+\node[box, right=4mm of a] (k2) {Kubernetes\\actions};
 \draw[arr] (o2) -- (d); \draw[arr] (d) -- (g); \draw[arr] (g) -- (a); \draw[arr] (a) -- (k2);
-\end{tikzpicture}
+\end{tikzpicture}}
 \caption{The two recovery setups. Observations, model, action space and harness are identical;
 only the agent structure differs.}
 \label{fig:setups}
@@ -443,18 +444,19 @@ detection time. Scenario order and setup order are randomised.
 
 \begin{figure}[t]
 \centering
+\resizebox{\columnwidth}{!}{%
 \begin{tikzpicture}[
-  box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum height=6mm,
-              inner sep=3pt},
-  arr/.style={-{Stealth[length=1.6mm]}}]
+  box/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=11mm,
+              minimum width=15mm, inner sep=3pt, line width=0.6pt},
+  arr/.style={-{Stealth[length=2mm]}, line width=0.6pt}]
 \node[box] (r) {Reset\\cluster};
-\node[box, right=3mm of r] (i) {Inject\\fault};
-\node[box, right=3mm of i] (a) {Agent(s)\\recover};
-\node[box, right=3mm of a] (v) {Verify\\health};
-\node[box, right=3mm of v] (l) {Log\\outcome};
+\node[box, right=4mm of r] (i) {Inject\\fault};
+\node[box, right=4mm of i] (a) {Agent(s)\\recover};
+\node[box, right=4mm of a] (v) {Verify\\health};
+\node[box, right=4mm of v] (l) {Log\\outcome};
 \draw[arr] (r) -- (i); \draw[arr] (i) -- (a); \draw[arr] (a) -- (v); \draw[arr] (v) -- (l);
-\draw[arr] (l.south) -- ++(0,-0.35) -| (r.south);
-\end{tikzpicture}
+\draw[arr] (l.south) -- ++(0,-0.5) -| (r.south);
+\end{tikzpicture}}
 \caption{One experimental run. The loop repeats for every scenario, setup and repetition.}
 \label{fig:run}
 \end{figure}
