@@ -110,6 +110,29 @@ human evaluation (Section~\ref{sec:res-metric}).
 
 \clearpage
 
+\begin{table}[t]
+\caption{Key results plotted in Fig.~\ref{fig:overview}. Full results are in
+Tables~\ref{tab:repro}, \ref{tab:ablresults} and~\ref{tab:human}.}
+\label{tab:key}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lP{0.42\columnwidth}r@{}}
+\toprule
+Step & Measure & Value \\
+\midrule
+1 Reproduce & DQ, C2 / C3 & 0.400 / 0.692 \\
+ & Checks revealing a discrepancy & 6 of 7 \\
+2 Ablate & Qwen2.5 latency (s), A0--A3 & 9.1 / 9.1 / 19.0 / 65.5 \\
+ & Qwen2.5 DQ, A0--A3 & .718 / .728 / .755 / .749 \\
+ & DQ, A3 minus A2 & $-0.007$ ($p=0.63$) \\
+3 Validate & Spearman $\rho$ with human score, TinyLlama / Qwen2.5 & 0.85 / $-0.08$ \\
+ & Qwen2.5 human score, A1 / A2 / A3 & 0.82 / 1.82 / 1.82 \\
+4 Propose & Planned runs & 240 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \begin{figure*}[t]
 \centering
 \resizebox{\textwidth}{!}{%
@@ -286,37 +309,6 @@ set the controls for the proposed closed-loop study on Kubernetes.}
 \label{fig:overview}
 \end{figure*}
 
-\section{Background}
-\label{sec:background}
-
-\subsection{Faults in Cloud Systems}
-Modern cloud applications run as many small containerised services orchestrated by a platform such
-as Kubernetes~\cite{kubernetes}. This brings flexibility but also many ways to fail. Three families
-of faults are common in practice and are the focus of this work. A \emph{crash fault} occurs when a
-service process or pod terminates unexpectedly. A \emph{resource fault} occurs when a container
-exhausts a resource such as memory and is throttled or killed. A \emph{network fault} occurs when
-connectivity between services is delayed, lossy or severed. Each fault leaves a different signature
-in the monitoring data, and a correct repair for one family can be harmful or useless for another.
-Handling such events well is the daily work of site reliability engineering~\cite{beyer2016}.
-
-\subsection{Self-Adaptive Recovery and AIOps}
-A self-adaptive system monitors itself and its environment and changes its own behaviour to keep
-meeting its goals. Automated fault recovery is a closed loop of four steps: \emph{detect} that
-something is wrong, \emph{diagnose} the cause, \emph{act} to repair it, and \emph{verify} that the
-system has returned to a healthy state. AIOps applies machine learning to these steps, and large
-language models (LLMs) have recently been used to read logs, metrics and traces and propose a root
-cause or a repair~\cite{chen2024rca,zhang2025survey}.
-
-\subsection{LLM Agents and Agent Decomposition}
-An LLM agent wraps a language model with instructions and, optionally, tools it can call and a loop
-in which it observes results and decides what to do next~\cite{yao2023react}. A system can use a
-single agent for the whole task, or several agents that each receive a narrower instruction and pass
-their output to the next, as supported by frameworks such as AutoGen~\cite{wu2023autogen} and
-CrewAI~\cite{crewai}. The argument for decomposition is that each narrow prompt is easier for a model
-to follow. The argument against it is that every hand-off adds latency, cost and a chance to lose or
-distort information. Which effect dominates in cloud fault recovery is the question this paper
-addresses.
-
 \section{Related Work and Research Gap}
 \label{sec:related}
 
@@ -378,6 +370,81 @@ and record how long recovery takes and whether the fix applied was correct.
 \item To identify under what conditions, if any, splitting the work across agents is worth the added
 complexity.
 \end{enumerate}
+
+\section{Background}
+\label{sec:background}
+
+\subsection{Faults in Cloud Systems}
+Modern cloud applications run as many small containerised services orchestrated by a platform such
+as Kubernetes~\cite{kubernetes}. This brings flexibility but also many ways to fail. Three families
+of faults are common in practice and are the focus of this work. A \emph{crash fault} occurs when a
+service process or pod terminates unexpectedly. A \emph{resource fault} occurs when a container
+exhausts a resource such as memory and is throttled or killed. A \emph{network fault} occurs when
+connectivity between services is delayed, lossy or severed. Each fault leaves a different signature
+in the monitoring data, and a correct repair for one family can be harmful or useless for another.
+Handling such events well is the daily work of site reliability engineering~\cite{beyer2016}.
+
+\subsection{Self-Adaptive Recovery and AIOps}
+A self-adaptive system monitors itself and its environment and changes its own behaviour to keep
+meeting its goals. Automated fault recovery is a closed loop of four steps: \emph{detect} that
+something is wrong, \emph{diagnose} the cause, \emph{act} to repair it, and \emph{verify} that the
+system has returned to a healthy state. AIOps applies machine learning to these steps, and large
+language models (LLMs) have recently been used to read logs, metrics and traces and propose a root
+cause or a repair~\cite{chen2024rca,zhang2025survey}.
+
+\subsection{LLM Agents and Agent Decomposition}
+An LLM agent wraps a language model with instructions and, optionally, tools it can call and a loop
+in which it observes results and decides what to do next~\cite{yao2023react}. A system can use a
+single agent for the whole task, or several agents that each receive a narrower instruction and pass
+their output to the next, as supported by frameworks such as AutoGen~\cite{wu2023autogen} and
+CrewAI~\cite{crewai}. The argument for decomposition is that each narrow prompt is easier for a model
+to follow. The argument against it is that every hand-off adds latency, cost and a chance to lose or
+distort information. Which effect dominates in cloud fault recovery is the question this paper
+addresses.
+
+\begin{table*}[t]
+\caption{Responsibilities of each agent. The single agent performs all rows in one prompt.}
+\label{tab:roles}
+\centering
+\small
+\begin{tabular}{@{}P{2.1cm}P{4.4cm}P{4.6cm}P{4.6cm}@{}}
+\toprule
+Agent & Input & Task & Output \\
+\midrule
+Detector & Metric snapshot (CPU, memory, error rate, latency), recent events & Decide whether an
+anomaly exists and which service is affected & Structured alert: affected service, symptom,
+severity \\
+Diagnoser & Alert plus the full observations & Name the most probable root cause among the
+supported fault types & Structured diagnosis: cause, evidence, confidence \\
+Actor & Diagnosis, the full observations and the list of allowed actions & Choose and apply one
+repair action, then trigger verification & Action call with arguments and a short justification \\
+Single agent & Metric snapshot, events, list of allowed actions & Detect, diagnose and choose one
+action in one pass & Alert, diagnosis and action call in one structured reply \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Planned fault scenarios, injection method, observable signature and accepted remediation.}
+\label{tab:faults}
+\centering
+\small
+\begin{tabular}{@{}P{2.2cm}P{4.2cm}P{4.4cm}P{5cm}@{}}
+\toprule
+Scenario & Injection & Expected signature & Accepted remediation \\
+\midrule
+S1 Bad rollout & New revision with a broken image tag or start-up command & Pods in
+CrashLoopBackOff, ready replicas below desired, error rate rises & Roll back the deployment to the
+previous revision \\
+S2 Memory limit too low & New revision with a memory limit below the working set & OOMKilled
+events, restarts, memory at the limit & Raise the memory limit \\
+S3 Network delay & Chaos Mesh network delay between two services & p95 latency rises while CPU and
+memory stay normal & Diagnosis only: identify the network path as the cause \\
+S4 Compound & S2 together with S3 & Both signatures present at once & Raise the memory limit and
+identify the network cause \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
 \section{Proposed Methodology}
 \label{sec:method}
@@ -463,28 +530,6 @@ context, which is itself a difference between conditions (Section~\ref{sec:codef
 agent receives the same observations and the same instructions combined in one prompt and returns
 the same fields.
 
-\begin{table*}[t]
-\caption{Responsibilities of each agent. The single agent performs all rows in one prompt.}
-\label{tab:roles}
-\centering
-\small
-\begin{tabular}{@{}P{2.1cm}P{4.4cm}P{4.6cm}P{4.6cm}@{}}
-\toprule
-Agent & Input & Task & Output \\
-\midrule
-Detector & Metric snapshot (CPU, memory, error rate, latency), recent events & Decide whether an
-anomaly exists and which service is affected & Structured alert: affected service, symptom,
-severity \\
-Diagnoser & Alert plus the full observations & Name the most probable root cause among the
-supported fault types & Structured diagnosis: cause, evidence, confidence \\
-Actor & Diagnosis, the full observations and the list of allowed actions & Choose and apply one
-repair action, then trigger verification & Action call with arguments and a short justification \\
-Single agent & Metric snapshot, events, list of allowed actions & Detect, diagnose and choose one
-action in one pass & Alert, diagnosis and action call in one structured reply \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
 \subsection{Fault Scenarios}
 \label{sec:faults}
 Table~\ref{tab:faults} lists the planned scenarios. A fault is only useful for this study if a
@@ -495,28 +540,6 @@ Mesh; because no allowed action removes an active network-delay experiment, S3 i
 diagnosis only. Chaos engineering of this kind is an established way to study how systems behave
 under failure~\cite{basiri2016}. The accepted remediations are fixed before any run, so that scoring
 is not adjusted afterwards.
-
-\begin{table*}[t]
-\caption{Planned fault scenarios, injection method, observable signature and accepted remediation.}
-\label{tab:faults}
-\centering
-\small
-\begin{tabular}{@{}P{2.2cm}P{4.2cm}P{4.4cm}P{5cm}@{}}
-\toprule
-Scenario & Injection & Expected signature & Accepted remediation \\
-\midrule
-S1 Bad rollout & New revision with a broken image tag or start-up command & Pods in
-CrashLoopBackOff, ready replicas below desired, error rate rises & Roll back the deployment to the
-previous revision \\
-S2 Memory limit too low & New revision with a memory limit below the working set & OOMKilled
-events, restarts, memory at the limit & Raise the memory limit \\
-S3 Network delay & Chaos Mesh network delay between two services & p95 latency rises while CPU and
-memory stay normal & Diagnosis only: identify the network path as the cause \\
-S4 Compound & S2 together with S3 & Both signatures present at once & Raise the memory limit and
-identify the network cause \\
-\bottomrule
-\end{tabular}
-\end{table*}
 
 \subsection{Action Space and Safety}
 Both setups may call only a small whitelist of actions: roll back a deployment, restart a
@@ -877,6 +900,26 @@ Qwen2.5 & A1 vs.\ A2 & $+9.8$ [9.0, 10.6] & 0.97 & $<10^{-36}$ \\
 \end{tabular}
 \end{table}
 
+\textbf{The single-agent score in the original study is a parser artefact.} A0 replicates C2 (0.405,
+2 of 116 actionable, against 2 of 115 in the paper). Reading the same model output with the common
+parser raises DQ to 0.548 and the actionable share from 2\% to 75\%. With Qwen2.5, which follows the
+requested format, the upstream defaults never trigger and A0 and A1 differ by only 0.010.
+
+\textbf{Decomposition does not improve decision quality.} When the multi-agent pipeline generates its
+own actions, it scores no higher than one call carrying the same instructions, for either model, and
+the point estimates favour the single call. It is 3.1 times slower with TinyLlama and 3.4 times
+slower with Qwen2.5, and uses 3.3 and 3.8 times the tokens. With TinyLlama, A3 is also less
+consistent (SD 0.236 vs.\ 0.139) and fails to produce parseable actions more often (18 vs.\ 4 of
+116 trials), consistent with errors compounding across hand-offs.
+
+\textbf{Prompt content matters more than structure.} With Qwen2.5, asking for diagnosis and risk in
+the same prompt raised DQ by 0.027 (A1 vs.\ A2), a small but significant effect, at the cost of
+longer answers.
+
+\textbf{The published multi-agent score is not a ceiling.} Every Qwen2.5 condition, including the
+single call with the upstream prompt and parser, scores above the 0.692 that C3 obtains from
+hardcoded actions.
+
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}
@@ -921,26 +964,6 @@ Qwen2.5 & A1 vs.\ A2 & $+9.8$ [9.0, 10.6] & 0.97 & $<10^{-36}$ \\
 A0 and A1 have the same latency because they share model output.}
 \label{fig:tradeoff}
 \end{figure}
-
-\textbf{The single-agent score in the original study is a parser artefact.} A0 replicates C2 (0.405,
-2 of 116 actionable, against 2 of 115 in the paper). Reading the same model output with the common
-parser raises DQ to 0.548 and the actionable share from 2\% to 75\%. With Qwen2.5, which follows the
-requested format, the upstream defaults never trigger and A0 and A1 differ by only 0.010.
-
-\textbf{Decomposition does not improve decision quality.} When the multi-agent pipeline generates its
-own actions, it scores no higher than one call carrying the same instructions, for either model, and
-the point estimates favour the single call. It is 3.1 times slower with TinyLlama and 3.4 times
-slower with Qwen2.5, and uses 3.3 and 3.8 times the tokens. With TinyLlama, A3 is also less
-consistent (SD 0.236 vs.\ 0.139) and fails to produce parseable actions more often (18 vs.\ 4 of
-116 trials), consistent with errors compounding across hand-offs.
-
-\textbf{Prompt content matters more than structure.} With Qwen2.5, asking for diagnosis and risk in
-the same prompt raised DQ by 0.027 (A1 vs.\ A2), a small but significant effect, at the cost of
-longer answers.
-
-\textbf{The published multi-agent score is not a ceiling.} Every Qwen2.5 condition, including the
-single call with the upstream prompt and parser, scores above the 0.692 that C3 obtains from
-hardcoded actions.
 
 \subsection{Validity of the Decision-Quality Metric}
 \label{sec:res-metric}
