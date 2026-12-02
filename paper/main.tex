@@ -110,146 +110,82 @@ human evaluation (Section~\ref{sec:res-metric}).
 
 \clearpage
 
-\begin{table}[t]
-\caption{Values shown in Fig.~\ref{fig:overview}. Full results are in
-Tables~\ref{tab:repro}, \ref{tab:ablresults} and~\ref{tab:human}.}
-\label{tab:key}
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lP{0.42\columnwidth}r@{}}
-\toprule
-Step & Measure & Value \\
-\midrule
-1 Reproduce & DQ, C2 / C3 & 0.400 / 0.692 \\
-2 Ablate & Qwen2.5 latency (s), A0--A3 & 9.1 / 9.1 / 19.0 / 65.5 \\
- & Qwen2.5 DQ, A0--A3 & .718 / .728 / .755 / .749 \\
-3 Validate & Largest DQ change from parser choice & 0.14 \\
- & Spearman $\rho$ with human score, TinyLlama / Qwen2.5 & 0.85 / $-0.08$ \\
-4 Propose & Planned runs & 240 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 \begin{figure*}[t]
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-  font=\sffamily,
-  panel/.style={rounded corners=5pt, line width=0.8pt},
-  head/.style={rounded corners=4pt, text=white, font=\sffamily\bfseries\Large, minimum height=10mm,
-               text width=40mm, align=center},
-  sub/.style={font=\sffamily\bfseries\normalsize},
-  card/.style={rounded corners=3pt, fill=white, line width=0.6pt, text width=38mm, align=center,
-               font=\sffamily\small, inner sep=4pt},
-  chip/.style={rounded corners=3pt, line width=0.6pt, font=\sffamily\small, text width=37mm,
-               inner sep=3.5pt, align=left},
-  mini/.style={rounded corners=2pt, line width=0.6pt, font=\sffamily\footnotesize\bfseries,
-               inner sep=3pt, fill=white},
-  key/.style={rounded corners=4pt, line width=1pt, text width=38mm, align=center,
-              font=\sffamily\normalsize, inner sep=5pt, minimum height=17mm},
-  flow/.style={-{Stealth[length=3mm,width=2.6mm]}, line width=1.8pt, draw=black!50},
-  sm/.style={-{Stealth[length=1.8mm]}, line width=0.8pt},
+  box/.style={rounded corners=4pt, align=center, minimum width=27mm, minimum height=15mm,
+              text width=25mm, inner sep=2pt, font=\small, line width=0.8pt},
+  bD/.style={box, fill=nB, draw=nB, text=white},
+  bL/.style={box, fill=nB!12, draw=nB!80},
+  gD/.style={box, fill=gB, draw=gB, text=white},
+  gL/.style={box, fill=gB!12, draw=gB},
+  hD/.style={box, fill=hB, draw=hB, text=white},
+  hL/.style={box, fill=hB!12, draw=hB},
+  hdr/.style={font=\normalsize\bfseries},
+  lbl/.style={font=\small\bfseries, rotate=90},
+  arr/.style={-{Stealth[length=2.6mm,width=2.2mm]}, line width=1pt},
 ]
-\definecolor{cA}{HTML}{1F5FA8}
-\definecolor{cB}{HTML}{D2691E}
-\definecolor{cC}{HTML}{2E8B57}
-\definecolor{cD}{HTML}{7B3F9E}
-\definecolor{bad}{HTML}{C0392B}
+\definecolor{nB}{HTML}{1F4E79}
+\definecolor{gB}{HTML}{2E8B76}
+\definecolor{hB}{HTML}{3A6FB0}
+\definecolor{pB}{HTML}{5B3F8C}
 
-\def\H{12.0}
-\foreach \x/\c in {0/cA, 4.75/cB, 9.5/cC, 14.25/cD}{
-  \fill[\c!6, panel] (\x,0) rectangle ++(4.4,-\H);
-  \draw[\c!55, panel] (\x,0) rectangle ++(4.4,-\H);
-}
+% column headers
+\foreach \x/\t in {1.6/Input, 4.8/Conditions, 8.0/Execution, 11.2/Scoring, 14.4/Analysis, 17.6/Findings}
+  \node[hdr] at (\x,1.55) {\t};
 
-% ---------- headers ----------
-\node[head, fill=cA] at (2.2,-0.65) {1\quad Reproduce};
-\node[head, fill=cB] at (6.95,-0.65) {2\quad Ablate};
-\node[head, fill=cC] at (11.7,-0.65) {3\quad Validate};
-\node[head, fill=cD] at (16.45,-0.65) {4\quad Propose};
-\draw[flow] (4.42,-0.65) -- (4.73,-0.65);
-\draw[flow] (9.17,-0.65) -- (9.48,-0.65);
-\draw[flow] (13.92,-0.65) -- (14.23,-0.65);
-\node[sub, cA!80!black] at (2.2,-1.6) {Original study};
-\node[sub, cB!80!black] at (6.95,-1.6) {Does splitting help?};
-\node[sub, cC!80!black] at (11.7,-1.6) {Is the metric valid?};
-\node[sub, cD!80!black] at (16.45,-1.6) {Kubernetes study};
+% row labels
+\node[lbl, nB]  at (-0.25,0)    {Reproduction};
+\node[lbl, gB]  at (-0.25,-2.3) {Ablation};
+\node[lbl, hB]  at (-0.25,-4.6) {Human rating};
 
-% ================= 1: reproduction =================
-\node[card, draw=cA!60, anchor=north] at (2.2,-2.1) {Incident: bad\\ auth-service rollout};
-\node[chip, draw=cA, fill=cA!14, anchor=north] at (2.2,-3.5) {\textbf{C2}\; single LLM call};
-\node[chip, draw=cA, fill=cA!14, anchor=north] at (2.2,-4.25) {\textbf{C3}\; multi-agent pipeline};
-\node[card, draw=bad!70, fill=bad!6, anchor=north, font=\sffamily\small\bfseries, text=bad]
-  at (2.2,-5.3) {C3 actions are\\ hardcoded};
-\node[font=\sffamily\footnotesize\bfseries, cA!80!black] at (2.2,-6.95) {Decision quality (DQ)};
-\fill[cA!45] (0.35,-7.3) rectangle ++(1.40,-0.5);
-\node[font=\sffamily\footnotesize\bfseries, anchor=west] at (0.4,-7.55) {C2};
-\node[font=\sffamily\normalsize\bfseries, cA!80!black, anchor=west] at (1.8,-7.55) {0.400};
-\fill[cA] (0.35,-8.0) rectangle ++(2.42,-0.5);
-\node[font=\sffamily\footnotesize\bfseries, white, anchor=west] at (0.4,-8.25) {C3};
-\node[font=\sffamily\normalsize\bfseries, cA!80!black, anchor=west] at (2.82,-8.25) {0.692};
-\node[key, draw=cA, fill=cA!16, anchor=south] at (2.2,-\H+0.25) {%
-  Scores reproduce,\\ \textbf{but not from}\\ \textbf{the model}};
+% ---------- row 1: reproduction ----------
+\node[bL] (r1) at (1.6,0)  {Synthetic incident\\ auth-service v2.4.0};
+\node[bD] (r2) at (4.8,0)  {C1 manual\\ C2 single call\\ C3 multi-agent};
+\node[bL] (r3) at (8.0,0)  {Upstream pipeline\\ TinyLlama 1.1B\\ 116 trials each};
+\node[bD] (r4) at (11.2,0) {Upstream parser,\\ decision quality\\ (DQ) score};
 
-% ================= 2: ablation =================
-\node[card, draw=cB!60, anchor=north] at (6.95,-2.1) {Same context,\\ parser and seeds};
-\node[chip, draw=cB, fill=cB!12, anchor=north] at (6.95,-3.5) {\textbf{A2}\; one call};
-\node[chip, draw=cB, fill=cB!28, anchor=north] (a3) at (6.95,-4.25) {\textbf{A3}\; three calls};
-\node[mini, draw=cB] (d1) at (5.7,-5.45) {Diagnose};
-\node[mini, draw=cB] (d2) at (6.95,-5.45) {Plan};
-\node[mini, draw=cB] (d3) at (8.1,-5.45) {Risk};
-\draw[sm, cB] (d1) -- (d2); \draw[sm, cB] (d2) -- (d3);
-\draw[cB!70, densely dashed, line width=0.6pt] (a3.south) -- (d2.north);
-\node[font=\sffamily\footnotesize\bfseries, cB!80!black] at (6.95,-6.2) {Latency (s), DQ on top};
-\begin{axis}[
-  at={(5.0cm,-9.35cm)}, anchor=south west, width=4.6cm, height=3.7cm,
-  ybar, bar width=11pt, ymin=0, ymax=78, axis lines*=left,
-  symbolic x coords={A0,A1,A2,A3}, xtick=data, ytick={0,30,60},
-  tick label style={font=\sffamily\footnotesize},
-  nodes near coords={\pgfplotspointmeta}, point meta=explicit symbolic,
-  every node near coord/.append style={font=\sffamily\footnotesize\bfseries, cB!75!black},
-  enlarge x limits=0.18, axis line style={black!45}, tick style={black!45},
-]
-\addplot[fill=cB!60, draw=cB] coordinates {(A0,9.1)[.72] (A1,9.1)[.73] (A2,19.0)[.76] (A3,65.5)[.75]};
-\end{axis}
-\node[key, draw=cB, fill=cB!16, anchor=south] at (6.95,-\H+0.25) {%
-  \textbf{Same quality,}\\ \textbf{3.4$\times$ slower}};
+% ---------- row 2: ablation ----------
+\node[gL] (a1) at (1.6,-2.3)  {Same incident,\\ full context};
+\node[gD] (a2) at (4.8,-2.3)  {A0, A1 parsers\\ A2 one call\\ A3 three calls};
+\node[gL] (a3) at (8.0,-2.3)  {Two models,\\ fixed seeds,\\ 116 trials each};
+\node[gD] (a4) at (11.2,-2.3) {Common parser\\ same DQ scorer};
 
-% ================= 3: metric validity =================
-\node[card, draw=cC!60, anchor=north] at (11.7,-2.1) {Parser choice moves\\ DQ by up to 0.14};
-\node[card, draw=cC!60, anchor=north] at (11.7,-3.5) {Blind ratings by\\ two raters};
-\node[font=\sffamily\footnotesize\bfseries, cC!75!black] at (11.7,-5.25) {Agreement with raters ($\rho$)};
-\draw[black!40, line width=0.6pt] (11.0,-5.6) -- (11.0,-7.55);
-\fill[cC!75] (11.0,-5.8) rectangle ++(2.2,-0.55);
-\node[font=\sffamily\footnotesize\bfseries, anchor=east, cC!75!black] at (10.95,-6.07) {TinyLlama};
-\node[font=\sffamily\normalsize\bfseries, anchor=west, cC!75!black] at (13.25,-6.07) {0.85};
-\fill[bad!75] (11.0,-6.75) rectangle ++(-0.22,-0.55);
-\node[font=\sffamily\footnotesize\bfseries, anchor=east, bad] at (10.72,-7.02) {Qwen2.5};
-\node[font=\sffamily\normalsize\bfseries, anchor=west, bad] at (11.05,-7.02) {$-$0.08};
-\node[key, draw=cC, fill=cC!16, anchor=south] at (11.7,-\H+0.25) {%
-  DQ alone is not\\ enough: \textbf{human}\\ \textbf{checks needed}};
+% ---------- row 3: human rating ----------
+\node[hL] (h1) at (1.6,-4.6)  {42 sampled\\ outputs};
+\node[hD] (h2) at (4.8,-4.6)  {Two raters,\\ blind to condition};
+\node[hL] (h3) at (8.0,-4.6)  {Correctness 0--2\\ specificity 0--2};
+\node[hD] (h4) at (11.2,-4.6) {Agreement $\kappa$,\\ correlation\\ with DQ};
 
-% ================= 4: proposal =================
-\node[card, draw=cD!60, anchor=north] at (16.45,-2.1) {kind, Prometheus,\\ Chaos Mesh};
-\foreach \i/\x in {1/14.95, 2/15.95, 3/16.95, 4/17.95}
-  \node[mini, draw=cD, fill=cD!14, font=\sffamily\small\bfseries] at (\x,-3.85) {S\i};
-\node[font=\sffamily\footnotesize, cD!80!black] at (16.45,-4.4) {four injected faults};
-\node[chip, draw=cD, fill=white, align=center, anchor=north] at (16.45,-4.95) {\textbf{Single agent}};
-\node[font=\sffamily\footnotesize\bfseries, cD!80!black] at (16.45,-5.85) {vs.\ multi-agent};
-\node[mini, draw=cD] (m1) at (14.88,-6.4) {Detect};
-\node[mini, draw=cD] (m2) at (16.38,-6.4) {Diagnose};
-\node[mini, draw=cD] (m3) at (17.85,-6.4) {Act};
-\draw[sm, cD] (m1) -- (m2); \draw[sm, cD] (m2) -- (m3);
-\node[chip, draw=cD!60, fill=cD!6, align=center, densely dashed, anchor=north] at (16.45,-7.05) {No-agent control};
-\node[key, draw=cD, fill=cD!16, anchor=south] at (16.45,-\H+0.25) {%
-  \textbf{Recovery time}\\ \textbf{and accuracy},\\ 240 runs};
+\foreach \a/\b/\c in {r1/r2/nB, r2/r3/nB, r3/r4/nB, a1/a2/gB, a2/a3/gB, a3/a4/gB, h1/h2/hB, h2/h3/hB, h3/h4/hB}
+  \draw[arr, \c] (\a) -- (\b);
+
+% ---------- shared analysis ----------
+\node[box, fill=nB!8, draw=nB!80, minimum height=61mm, text width=24mm, minimum width=26mm]
+  (an) at (14.4,-2.3) {\textbf{Statistics}\\[8pt] Bootstrap\\ 95\% CI\\[6pt] Mann--Whitney\\ with Holm\\[6pt] Cliff's $\delta$};
+\draw[arr, nB] (r4) -- (r4 -| an.west);
+\draw[arr, gB] (a4) -- (a4 -| an.west);
+\draw[arr, hB] (h4) -- (h4 -| an.west);
+
+% ---------- findings ----------
+\node[bD] (f1) at (17.6,0)    {Multi-agent gain\\ comes from\\ hardcoded actions};
+\node[gD] (f2) at (17.6,-2.3) {Same quality,\\ about three times\\ the latency};
+\node[hD] (f3) at (17.6,-4.6) {DQ alone does not\\ track human\\ judgement};
+\draw[arr, nB] (an.east |- f1) -- (f1);
+\draw[arr, gB] (an.east |- f2) -- (f2);
+\draw[arr, hB] (an.east |- f3) -- (f3);
+
+% ---------- proposed study ----------
+\node[box, fill=pB, draw=pB, text=white, minimum width=187mm, text width=182mm, minimum height=11mm,
+      font=\normalsize] (ks) at (9.6,-6.75)
+  {\textbf{Proposed Kubernetes study:}\; single agent vs.\ multi-agent vs.\ no-agent control,
+   measured by recovery time and accuracy};
+\draw[arr, pB] (f3.south) -- (f3.south |- ks.north);
 \end{tikzpicture}}
-\caption{Overview of the work. (1) The published MyAntFarm.ai pipeline is re-run and its code read.
-(2) A controlled ablation separates decomposition from parsing and prompt content. (3) The
-decision-quality metric is checked against parsing choices and blind human ratings. (4) The findings
-set the controls for the proposed closed-loop study on Kubernetes. Values are listed in
-Table~\ref{tab:key}.}
+\caption{Overview of the study. The reproduction, the ablation and the human rating share one
+scoring and statistics pipeline. Their findings set the controls for the proposed closed-loop study
+on Kubernetes.}
 \label{fig:overview}
 \end{figure*}
 
