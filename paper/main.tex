@@ -111,7 +111,7 @@ human evaluation (Section~\ref{sec:res-metric}).
 \clearpage
 
 \begin{table}[t]
-\caption{Key results plotted in Fig.~\ref{fig:overview}. Full results are in
+\caption{Values shown in Fig.~\ref{fig:overview}. Full results are in
 Tables~\ref{tab:repro}, \ref{tab:ablresults} and~\ref{tab:human}.}
 \label{tab:key}
 \centering
@@ -122,12 +122,10 @@ Tables~\ref{tab:repro}, \ref{tab:ablresults} and~\ref{tab:human}.}
 Step & Measure & Value \\
 \midrule
 1 Reproduce & DQ, C2 / C3 & 0.400 / 0.692 \\
- & Checks revealing a discrepancy & 6 of 7 \\
 2 Ablate & Qwen2.5 latency (s), A0--A3 & 9.1 / 9.1 / 19.0 / 65.5 \\
  & Qwen2.5 DQ, A0--A3 & .718 / .728 / .755 / .749 \\
- & DQ, A3 minus A2 & $-0.007$ ($p=0.63$) \\
-3 Validate & Spearman $\rho$ with human score, TinyLlama / Qwen2.5 & 0.85 / $-0.08$ \\
- & Qwen2.5 human score, A1 / A2 / A3 & 0.82 / 1.82 / 1.82 \\
+3 Validate & Largest DQ change from parser choice & 0.14 \\
+ & Spearman $\rho$ with human score, TinyLlama / Qwen2.5 & 0.85 / $-0.08$ \\
 4 Propose & Planned runs & 240 \\
 \bottomrule
 \end{tabular}
@@ -138,20 +136,20 @@ Step & Measure & Value \\
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
   font=\sffamily,
-  panel/.style={rounded corners=5pt, line width=0.7pt},
-  head/.style={rounded corners=4pt, text=white, font=\sffamily\bfseries\large, minimum height=8.5mm,
+  panel/.style={rounded corners=5pt, line width=0.8pt},
+  head/.style={rounded corners=4pt, text=white, font=\sffamily\bfseries\Large, minimum height=10mm,
                text width=40mm, align=center},
-  sub/.style={font=\sffamily\bfseries\footnotesize},
-  card/.style={rounded corners=2.5pt, fill=white, line width=0.5pt, text width=38mm, align=left,
-               font=\sffamily\scriptsize, inner sep=3.5pt},
-  chip/.style={rounded corners=2pt, line width=0.5pt, font=\sffamily\scriptsize, text width=37mm,
-               inner sep=3pt, align=left},
-  mini/.style={rounded corners=2pt, line width=0.5pt, font=\sffamily\tiny\bfseries, inner sep=2.5pt,
-               fill=white},
-  key/.style={rounded corners=3pt, line width=0.8pt, text width=38mm, align=left,
-              font=\sffamily\scriptsize, inner sep=4pt, minimum height=21mm},
-  flow/.style={-{Stealth[length=2.6mm,width=2.2mm]}, line width=1.5pt, draw=black!50},
-  sm/.style={-{Stealth[length=1.4mm]}, line width=0.6pt},
+  sub/.style={font=\sffamily\bfseries\normalsize},
+  card/.style={rounded corners=3pt, fill=white, line width=0.6pt, text width=38mm, align=center,
+               font=\sffamily\small, inner sep=4pt},
+  chip/.style={rounded corners=3pt, line width=0.6pt, font=\sffamily\small, text width=37mm,
+               inner sep=3.5pt, align=left},
+  mini/.style={rounded corners=2pt, line width=0.6pt, font=\sffamily\footnotesize\bfseries,
+               inner sep=3pt, fill=white},
+  key/.style={rounded corners=4pt, line width=1pt, text width=38mm, align=center,
+              font=\sffamily\normalsize, inner sep=5pt, minimum height=17mm},
+  flow/.style={-{Stealth[length=3mm,width=2.6mm]}, line width=1.8pt, draw=black!50},
+  sm/.style={-{Stealth[length=1.8mm]}, line width=0.8pt},
 ]
 \definecolor{cA}{HTML}{1F5FA8}
 \definecolor{cB}{HTML}{D2691E}
@@ -159,153 +157,99 @@ Step & Measure & Value \\
 \definecolor{cD}{HTML}{7B3F9E}
 \definecolor{bad}{HTML}{C0392B}
 
-\def\H{12.6}
+\def\H{12.0}
 \foreach \x/\c in {0/cA, 4.75/cB, 9.5/cC, 14.25/cD}{
   \fill[\c!6, panel] (\x,0) rectangle ++(4.4,-\H);
   \draw[\c!55, panel] (\x,0) rectangle ++(4.4,-\H);
 }
 
 % ---------- headers ----------
-\node[head, fill=cA] at (2.2,-0.6) {1\quad Reproduce};
-\node[head, fill=cB] at (6.95,-0.6) {2\quad Ablate};
-\node[head, fill=cC] at (11.7,-0.6) {3\quad Validate};
-\node[head, fill=cD] at (16.45,-0.6) {4\quad Propose};
-\draw[flow] (4.43,-0.6) -- (4.72,-0.6);
-\draw[flow] (9.18,-0.6) -- (9.47,-0.6);
-\draw[flow] (13.93,-0.6) -- (14.22,-0.6);
-\node[sub, cA!80!black] at (2.2,-1.4) {MyAntFarm.ai as published};
-\node[sub, cB!80!black] at (6.95,-1.4) {Is decomposition the cause?};
-\node[sub, cC!80!black] at (11.7,-1.4) {Can the metric be trusted?};
-\node[sub, cD!80!black] at (16.45,-1.4) {Closed-loop Kubernetes study};
+\node[head, fill=cA] at (2.2,-0.65) {1\quad Reproduce};
+\node[head, fill=cB] at (6.95,-0.65) {2\quad Ablate};
+\node[head, fill=cC] at (11.7,-0.65) {3\quad Validate};
+\node[head, fill=cD] at (16.45,-0.65) {4\quad Propose};
+\draw[flow] (4.42,-0.65) -- (4.73,-0.65);
+\draw[flow] (9.17,-0.65) -- (9.48,-0.65);
+\draw[flow] (13.92,-0.65) -- (14.23,-0.65);
+\node[sub, cA!80!black] at (2.2,-1.6) {Original study};
+\node[sub, cB!80!black] at (6.95,-1.6) {Does splitting help?};
+\node[sub, cC!80!black] at (11.7,-1.6) {Is the metric valid?};
+\node[sub, cD!80!black] at (16.45,-1.6) {Kubernetes study};
 
 % ================= 1: reproduction =================
-\node[card, draw=cA!60, anchor=north] at (2.2,-1.8) {%
-  \textbf{Incident (synthetic)}\\
-  auth-service rollout v2.4.0\\
-  45\% errors, DB pool at 85\%\\
-  expected fix: roll back to v2.3.0};
-\node[chip, draw=cA, fill=cA!14, anchor=north] at (2.2,-3.35) {\textbf{C1}\; simulated manual baseline};
-\node[chip, draw=cA, fill=cA!14, anchor=north] at (2.2,-3.95) {\textbf{C2}\; one call, strict parser};
-\node[chip, draw=cA, fill=cA!14, anchor=north] at (2.2,-4.55) {\textbf{C3}\; two calls, fixed action list};
-\node[card, draw=bad!70, fill=bad!5, anchor=north] at (2.2,-5.35) {%
-  \textcolor{bad}{\textbf{What the code shows}}\\[1pt]
-  $\bullet$ C3 actions are hardcoded\\
-  $\bullet$ C2 output replaced by default\\
-  \phantom{$\bullet$} actions in 115 of 116 trials\\
-  $\bullet$ C3 sees a truncated context};
-\node[font=\sffamily\tiny\bfseries, cA!80!black, anchor=west] at (0.3,-7.45) {Decision quality (DQ), full re-run};
-\fill[cA!45] (0.3,-7.75) rectangle ++(1.40,-0.38);
-\node[font=\sffamily\tiny\bfseries, anchor=west] at (0.32,-7.94) {C2};
-\node[font=\sffamily\scriptsize\bfseries, cA!80!black, anchor=west] at (1.75,-7.94) {0.400};
-\fill[cA] (0.3,-8.3) rectangle ++(2.42,-0.38);
-\node[font=\sffamily\tiny\bfseries, white, anchor=west] at (0.32,-8.49) {C3};
-\node[font=\sffamily\scriptsize\bfseries, cA!80!black, anchor=west] at (2.77,-8.49) {0.692};
-\node[font=\sffamily\tiny, bad, anchor=west] at (0.3,-8.95) {same in every trial: no model involved};
-\node[card, draw=cA!60, anchor=north] at (2.2,-9.3) {%
-  348 trials in 30.7 min (TinyLlama)};
-\node[key, draw=cA, fill=cA!16, anchor=south] at (2.2,-\H+0.2) {%
-  \textbf{Result}\\[2pt]
-  DQ reproduces exactly, but the\\
-  multi-agent advantage is not\\
-  produced by the model.\\[1pt]
-  6 of 7 consistency checks fail};
+\node[card, draw=cA!60, anchor=north] at (2.2,-2.1) {Incident: bad\\ auth-service rollout};
+\node[chip, draw=cA, fill=cA!14, anchor=north] at (2.2,-3.5) {\textbf{C2}\; single LLM call};
+\node[chip, draw=cA, fill=cA!14, anchor=north] at (2.2,-4.25) {\textbf{C3}\; multi-agent pipeline};
+\node[card, draw=bad!70, fill=bad!6, anchor=north, font=\sffamily\small\bfseries, text=bad]
+  at (2.2,-5.3) {C3 actions are\\ hardcoded};
+\node[font=\sffamily\footnotesize\bfseries, cA!80!black] at (2.2,-6.95) {Decision quality (DQ)};
+\fill[cA!45] (0.35,-7.3) rectangle ++(1.40,-0.5);
+\node[font=\sffamily\footnotesize\bfseries, anchor=west] at (0.4,-7.55) {C2};
+\node[font=\sffamily\normalsize\bfseries, cA!80!black, anchor=west] at (1.8,-7.55) {0.400};
+\fill[cA] (0.35,-8.0) rectangle ++(2.42,-0.5);
+\node[font=\sffamily\footnotesize\bfseries, white, anchor=west] at (0.4,-8.25) {C3};
+\node[font=\sffamily\normalsize\bfseries, cA!80!black, anchor=west] at (2.82,-8.25) {0.692};
+\node[key, draw=cA, fill=cA!16, anchor=south] at (2.2,-\H+0.25) {%
+  Scores reproduce,\\ \textbf{but not from}\\ \textbf{the model}};
 
 % ================= 2: ablation =================
-\node[card, draw=cB!60, anchor=north] at (6.95,-1.8) {%
-  \textbf{Held equal}\\
-  same context, parser and seeds;\\
-  116 trials per condition and model};
-\node[chip, draw=cB, fill=cB!12, anchor=north] at (6.95,-3.15) {\textbf{A0}\; upstream prompt and parser};
-\node[chip, draw=cB, fill=cB!12, anchor=north] at (6.95,-3.75) {\textbf{A1}\; upstream prompt, our parser};
-\node[chip, draw=cB, fill=cB!12, anchor=north] at (6.95,-4.35) {\textbf{A2}\; one call, full instructions};
-\node[chip, draw=cB, fill=cB!28, anchor=north] (a3) at (6.95,-4.95) {\textbf{A3}\; same instructions, 3 calls};
-\node[mini, draw=cB] (d1) at (5.72,-5.9) {Diagnose};
-\node[mini, draw=cB] (d2) at (6.95,-5.9) {Plan};
-\node[mini, draw=cB] (d3) at (8.12,-5.9) {Risk};
+\node[card, draw=cB!60, anchor=north] at (6.95,-2.1) {Same context,\\ parser and seeds};
+\node[chip, draw=cB, fill=cB!12, anchor=north] at (6.95,-3.5) {\textbf{A2}\; one call};
+\node[chip, draw=cB, fill=cB!28, anchor=north] (a3) at (6.95,-4.25) {\textbf{A3}\; three calls};
+\node[mini, draw=cB] (d1) at (5.7,-5.45) {Diagnose};
+\node[mini, draw=cB] (d2) at (6.95,-5.45) {Plan};
+\node[mini, draw=cB] (d3) at (8.1,-5.45) {Risk};
 \draw[sm, cB] (d1) -- (d2); \draw[sm, cB] (d2) -- (d3);
-\draw[cB!70, densely dashed, line width=0.5pt] (a3.south) -- (d2.north);
-\node[font=\sffamily\tiny\bfseries, cB!80!black] at (6.95,-6.6) {Qwen2.5 3B: latency (s), DQ above bars};
+\draw[cB!70, densely dashed, line width=0.6pt] (a3.south) -- (d2.north);
+\node[font=\sffamily\footnotesize\bfseries, cB!80!black] at (6.95,-6.2) {Latency (s), DQ on top};
 \begin{axis}[
-  at={(4.95cm,-9.45cm)}, anchor=south west, width=4.65cm, height=3.75cm,
-  ybar, bar width=9pt, ymin=0, ymax=74, axis lines*=left,
-  symbolic x coords={A0,A1,A2,A3}, xtick=data, ytick={0,20,40,60},
-  tick label style={font=\sffamily\tiny},
+  at={(5.0cm,-9.35cm)}, anchor=south west, width=4.6cm, height=3.7cm,
+  ybar, bar width=11pt, ymin=0, ymax=78, axis lines*=left,
+  symbolic x coords={A0,A1,A2,A3}, xtick=data, ytick={0,30,60},
+  tick label style={font=\sffamily\footnotesize},
   nodes near coords={\pgfplotspointmeta}, point meta=explicit symbolic,
-  every node near coord/.append style={font=\sffamily\tiny\bfseries, cB!75!black},
+  every node near coord/.append style={font=\sffamily\footnotesize\bfseries, cB!75!black},
   enlarge x limits=0.18, axis line style={black!45}, tick style={black!45},
 ]
-\addplot[fill=cB!60, draw=cB] coordinates {(A0,9.1)[.718] (A1,9.1)[.728] (A2,19.0)[.755] (A3,65.5)[.749]};
+\addplot[fill=cB!60, draw=cB] coordinates {(A0,9.1)[.72] (A1,9.1)[.73] (A2,19.0)[.76] (A3,65.5)[.75]};
 \end{axis}
-\node[key, draw=cB, fill=cB!16, anchor=south] at (6.95,-\H+0.2) {%
-  \textbf{Result}\\[2pt]
-  A3 vs.\ A2: DQ 0.749 vs.\ 0.755,\\
-  $p=0.63$. \textbf{Same quality,}\\
-  \textbf{3.4$\times$ slower.}\\[1pt]
-  Same pattern with TinyLlama 1.1B};
+\node[key, draw=cB, fill=cB!16, anchor=south] at (6.95,-\H+0.25) {%
+  \textbf{Same quality,}\\ \textbf{3.4$\times$ slower}};
 
 % ================= 3: metric validity =================
-\node[card, draw=cC!60, anchor=north] at (11.7,-1.8) {%
-  \textbf{DQ} $= 0.40\,V + 0.30\,S + 0.30\,R$\\
-  validity, keyword specificity and overlap with one reference sentence};
-\node[card, draw=cC!60, anchor=north] at (11.7,-3.15) {%
-  \textbf{Parsing sensitivity}\\
-  parser rules alone move DQ by up to 0.14 and once produced a false
-  ``significant'' A3 deficit};
-\node[card, draw=cC!60, anchor=north] at (11.7,-4.85) {%
-  \textbf{Blind human ratings}\\
-  42 outputs and two raters, scoring correctness, specificity and harm};
-\node[font=\sffamily\tiny\bfseries, cC!75!black] at (11.7,-6.4) {Spearman $\rho$, human score vs.\ DQ};
-\draw[black!40, line width=0.5pt] (11.0,-6.55) -- (11.0,-7.95);
-\fill[cC!75] (11.0,-6.7) rectangle ++(2.3,-0.4);
-\node[font=\sffamily\tiny\bfseries, anchor=east, cC!75!black] at (10.95,-6.9) {TinyLlama};
-\node[font=\sffamily\scriptsize\bfseries, anchor=west, cC!75!black] at (13.33,-6.9) {0.85};
-\fill[bad!75] (11.0,-7.35) rectangle ++(-0.22,-0.4);
-\node[font=\sffamily\tiny\bfseries, anchor=east, bad] at (10.75,-7.55) {Qwen2.5};
-\node[font=\sffamily\scriptsize\bfseries, anchor=west, bad] at (11.05,-7.55) {$-$0.08};
-\node[font=\sffamily\tiny, black!55] at (11.0,-8.12) {0};
-\node[card, draw=cC!60, anchor=north] at (11.7,-8.5) {%
-  raters: A2 and A3 equal (1.82),\\
-  A1 far lower (0.82)};
-\node[key, draw=cC, fill=cC!16, anchor=south] at (11.7,-\H+0.2) {%
-  \textbf{Result}\\[2pt]
-  DQ follows human judgement for\\
-  the weaker model only, so claims\\
-  about architecture need\\
-  \textbf{human checks}};
+\node[card, draw=cC!60, anchor=north] at (11.7,-2.1) {Parser choice moves\\ DQ by up to 0.14};
+\node[card, draw=cC!60, anchor=north] at (11.7,-3.5) {Blind ratings by\\ two raters};
+\node[font=\sffamily\footnotesize\bfseries, cC!75!black] at (11.7,-5.25) {Agreement with raters ($\rho$)};
+\draw[black!40, line width=0.6pt] (11.0,-5.6) -- (11.0,-7.55);
+\fill[cC!75] (11.0,-5.8) rectangle ++(2.2,-0.55);
+\node[font=\sffamily\footnotesize\bfseries, anchor=east, cC!75!black] at (10.95,-6.07) {TinyLlama};
+\node[font=\sffamily\normalsize\bfseries, anchor=west, cC!75!black] at (13.25,-6.07) {0.85};
+\fill[bad!75] (11.0,-6.75) rectangle ++(-0.22,-0.55);
+\node[font=\sffamily\footnotesize\bfseries, anchor=east, bad] at (10.72,-7.02) {Qwen2.5};
+\node[font=\sffamily\normalsize\bfseries, anchor=west, bad] at (11.05,-7.02) {$-$0.08};
+\node[key, draw=cC, fill=cC!16, anchor=south] at (11.7,-\H+0.25) {%
+  DQ alone is not\\ enough: \textbf{human}\\ \textbf{checks needed}};
 
 % ================= 4: proposal =================
-\node[card, draw=cD!60, anchor=north] at (16.45,-1.8) {%
-  \textbf{Test bed}\\
-  kind cluster, Prometheus, Chaos Mesh};
-\node[font=\sffamily\tiny\bfseries, cD!80!black] at (16.45,-3.05) {injected faults};
+\node[card, draw=cD!60, anchor=north] at (16.45,-2.1) {kind, Prometheus,\\ Chaos Mesh};
 \foreach \i/\x in {1/14.95, 2/15.95, 3/16.95, 4/17.95}
-  \node[mini, draw=cD, fill=cD!14, font=\sffamily\scriptsize\bfseries] at (\x,-3.45) {S\i};
-\node[font=\sffamily\tiny, cD!80!black, text width=40mm, align=center] at (16.45,-4.0)
-  {bad rollout, low memory limit,\\ network delay, compound};
-\node[chip, draw=cD, fill=white, align=center, anchor=north] at (16.45,-4.5) {\textbf{Single agent}: all three steps};
-\node[mini, draw=cD] (m1) at (15.2,-5.4) {Detector};
-\node[mini, draw=cD] (m2) at (16.45,-5.4) {Diagnoser};
-\node[mini, draw=cD] (m3) at (17.67,-5.4) {Actor};
+  \node[mini, draw=cD, fill=cD!14, font=\sffamily\small\bfseries] at (\x,-3.85) {S\i};
+\node[font=\sffamily\footnotesize, cD!80!black] at (16.45,-4.4) {four injected faults};
+\node[chip, draw=cD, fill=white, align=center, anchor=north] at (16.45,-4.95) {\textbf{Single agent}};
+\node[font=\sffamily\footnotesize\bfseries, cD!80!black] at (16.45,-5.85) {vs.\ multi-agent};
+\node[mini, draw=cD] (m1) at (14.88,-6.4) {Detect};
+\node[mini, draw=cD] (m2) at (16.38,-6.4) {Diagnose};
+\node[mini, draw=cD] (m3) at (17.85,-6.4) {Act};
 \draw[sm, cD] (m1) -- (m2); \draw[sm, cD] (m2) -- (m3);
-\node[chip, draw=cD!60, fill=cD!6, align=center, densely dashed, anchor=north] at (16.45,-5.9) {No-agent control};
-\node[card, draw=cD!60, anchor=north] at (16.45,-6.8) {%
-  \textbf{Controls taken from steps 1--3}\\[1pt]
-  $\bullet$ equal context for every agent\\
-  $\bullet$ one harness and one parser\\
-  $\bullet$ raw output kept for audit\\
-  $\bullet$ faults persist until repaired};
-\node[card, draw=cD!60, anchor=north] at (16.45,-8.75) {%
-  4 faults $\times$ 3 setups $\times$ 20 runs};
-\node[key, draw=cD, fill=cD!16, anchor=south] at (16.45,-\H+0.2) {%
-  \textbf{Measured}\\[2pt]
-  recovery time and recovery\\
-  accuracy for 240 runs, with the\\
-  analysis fixed in advance};
+\node[chip, draw=cD!60, fill=cD!6, align=center, densely dashed, anchor=north] at (16.45,-7.05) {No-agent control};
+\node[key, draw=cD, fill=cD!16, anchor=south] at (16.45,-\H+0.25) {%
+  \textbf{Recovery time}\\ \textbf{and accuracy},\\ 240 runs};
 \end{tikzpicture}}
 \caption{Overview of the work. (1) The published MyAntFarm.ai pipeline is re-run and its code read.
 (2) A controlled ablation separates decomposition from parsing and prompt content. (3) The
 decision-quality metric is checked against parsing choices and blind human ratings. (4) The findings
-set the controls for the proposed closed-loop study on Kubernetes.}
+set the controls for the proposed closed-loop study on Kubernetes. Values are listed in
+Table~\ref{tab:key}.}
 \label{fig:overview}
 \end{figure*}
 
