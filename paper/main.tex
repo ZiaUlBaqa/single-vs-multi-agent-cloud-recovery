@@ -1,4 +1,4 @@
-\documentclass[conference]{IEEEtran}
+\documentclass[journal]{IEEEtran}
 
 \usepackage[T1]{fontenc}
 \usepackage{amsmath}
@@ -20,13 +20,12 @@
 \title{Single-Agent vs.\ Multi-Agent LLM Systems for Automated Cloud Fault Recovery:
 A Research Proposal and a Reproduction of MyAntFarm.ai}
 
-\author{
-\IEEEauthorblockN{Muhammad Zia Ul Baqa}
-\and
-\IEEEauthorblockN{Jawad Ali Kharal}
-\and
-\IEEEauthorblockN{Basharat Hussain}
-}
+\author{Muhammad Zia Ul Baqa, Jawad Ali Kharal, Basharat Hussain$^{*}$%
+\thanks{Muhammad Zia Ul Baqa and Jawad Ali Kharal are with the Department of Computer Science,
+FAST NUCES, Islamabad, Pakistan (email: i230606@isb.nu.edu.pk; i233024@isb.nu.edu.pk).}%
+\thanks{Basharat Hussain is with the Department of Computer Science, FAST NUCES, Islamabad,
+Pakistan.}%
+\thanks{$^{*}$Correspondence: basharat.hussain@isb.nu.edu.pk}}
 
 \maketitle
 
@@ -59,11 +58,10 @@ Kubernetes, reproducibility
 \section{Introduction}
 \label{sec:intro}
 
-When something goes wrong in a cloud system, for example a service crashes, memory runs out, or a
+\IEEEPARstart{W}{hen} something goes wrong in a cloud system, for example a service crashes, memory runs out, or a
 network connection fails, someone or something needs to notice the problem, work out the cause, and
-fix it. This used to be a human engineer on call, but cloud providers and companies are now trying to
-hand this job over to AI agents so that recovery happens faster and without waking someone up at
-3~a.m.
+fix it. This used to be the job of an on-call engineer, but cloud providers are now handing it to AI
+agents so that recovery is faster and nobody is woken up at 3~a.m.
 
 Much of this work is routine. A bad rollout is rolled back, a container that keeps running out of
 memory gets a higher limit, a crashed pod is restarted. What takes time is reading dashboards, logs
@@ -77,8 +75,8 @@ A basic design decision comes up as soon as one tries to build such a system: sh
 responsible for the whole job (watching the system, figuring out what broke, and fixing it), or
 should the job be split between several smaller agents that each specialise in one part of it,
 similar to how a hospital has a triage nurse, a doctor who diagnoses, and a surgeon who treats?
-Companies building AIOps tools already make this choice in practice, but largely on intuition and
-engineering convenience rather than controlled evidence.
+Builders of AIOps tools already make this choice, but largely on intuition rather than controlled
+evidence.
 
 The evidence that exists is thin. Multi-agent systems for cloud operations are usually built and
 evaluated on their own, with no single-agent baseline run under the same
@@ -94,19 +92,18 @@ and differ only in how the instructions are split across calls, and checked the 
 against blind human ratings. The original advantage does not come from decomposition, and these
 findings set the controls for the Kubernetes study we propose (Fig.~\ref{fig:overview}).
 
-\textbf{Contributions.} The paper makes five contributions:
-\begin{itemize}
-\item \textbf{Study design:} a controlled design for closed-loop recovery on Kubernetes
-(Sections~\ref{sec:method}--\ref{sec:stats}).
-\item \textbf{Reproduction of MyAntFarm.ai:} a full re-run checked against pre-recorded predictions
+The main contributions of this paper are:
+\begin{enumerate}
+\item A controlled design for comparing single- and multi-agent recovery on Kubernetes (Sections~\ref{sec:method}--\ref{sec:stats}).
+\item A full reproduction of MyAntFarm.ai, checked against predictions recorded before the run
 (Section~\ref{sec:res-repro}).
-\item \textbf{Discrepancies in the original materials:} a check of the paper against its README and
-code (Section~\ref{sec:res-disc}).
-\item \textbf{Effect of decomposition:} an ablation on two models that separates decomposition from
-prompt content and parsing (Section~\ref{sec:res-abl}).
-\item \textbf{Validity of the decision-quality metric:} a parsing sensitivity analysis and a blind
-human evaluation (Section~\ref{sec:res-metric}).
-\end{itemize}
+\item A check of the original paper against its README and code that identifies
+discrepancies (Section~\ref{sec:res-disc}).
+\item An ablation on two models that separates the effect of decomposition from prompt content and
+parsing (Section~\ref{sec:res-abl}).
+\item A validity check of the decision-quality metric through a parsing sensitivity analysis and
+a blind human evaluation (Section~\ref{sec:res-metric}).
+\end{enumerate}
 
 \clearpage
 
@@ -196,20 +193,17 @@ Projects such as SRE-agent~\cite{sreagent} and AIOpsLab~\cite{chen2025aiopslab} 
 systems for Kubernetes incident response, Stratus~\cite{chen2025stratus} presents a multi-agent
 system for autonomous reliability engineering, LLMs have been applied to cloud-incident root cause
 analysis~\cite{chen2024rca}, and surveys cover the broader use of LLMs for cloud
-operations~\cite{zhang2025survey}. Most existing studies, however, do one of the following:
-\begin{itemize}
-\item assume a multi-agent design is better and build one without comparing it against a
-single-agent version under the same conditions (L1);
-\item compare single- and multi-agent setups in a different context, such as incident-response
-decision support, rather than closed-loop cloud fault recovery (L2); or
-\item measure only one side of the picture, either how fast the system responds or how correct the
-fix is, but not both (L3).
-\end{itemize}
+operations~\cite{zhang2025survey}. Most existing studies, however, fall short in one of three
+ways. Some assume that a multi-agent design is better and build one without comparing it against a
+single-agent version under the same conditions (L1). Others compare single- and multi-agent setups
+in a different context, such as incident-response decision support, rather than closed-loop cloud
+fault recovery (L2). Many measure only one side of the picture, either how fast the system responds
+or how correct the fix is, but not both (L3).
 
 The closest comparative study~\cite{drammeh2025} reports that splitting incident analysis across
 three LLM calls improves the quality and consistency of recommendations at similar latency. It works
 at the level of decision support, uses a single scenario and a 1.1B-parameter model, and executes no
-repair. Our reproduction (Sections~\ref{sec:repro}--\ref{sec:gaps}) shows that its multi-agent
+repair. Our reproduction (Sections~\ref{sec:repro} and~\ref{sec:results}) shows that its multi-agent
 advantage does not come from decomposition. No controlled, side-by-side comparison of the two
 designs in closed-loop cloud fault recovery appears to exist. Table~\ref{tab:litgaps} summarises how
 the proposed design answers each gap.
@@ -354,15 +348,12 @@ credited to an agent that did nothing useful. Both agent setups are kept as simi
 model, same environment, same failures, same observations and the same output fields.
 
 \subsection{Metrics}
-\begin{itemize}
-\item \textbf{Recovery time:} the time between a failure being injected and the system being
-confirmed back to a healthy state.
-\item \textbf{Recovery accuracy:} whether the action taken fixed the underlying problem, checked
-against the known ground-truth cause of each injected failure.
-\item \textbf{Detection and diagnosis accuracy} (secondary): whether the agent(s) flagged the right
-service and named the real cause.
-\item \textbf{Cost} (secondary): model calls and tokens per run.
-\end{itemize}
+The two primary metrics are recovery time and recovery accuracy. Recovery time is the time between
+a failure being injected and the system being confirmed back to a healthy state. Recovery accuracy
+records whether the action taken fixed the underlying problem, checked against the known
+ground-truth cause of each injected failure. Two secondary measures are also recorded: detection and
+diagnosis accuracy, that is, whether the agents flagged the right service and named the real cause,
+and cost, measured as model calls and tokens per run.
 
 \subsection{Expected Outcomes}
 We expect one of three outcomes: the multi-agent setup clearly performs better; the two setups
@@ -407,7 +398,7 @@ only the agent structure differs.}
 Table~\ref{tab:roles} defines what each agent receives and produces. Every agent in the multi-agent
 setup receives the full raw observations in addition to the previous agent's output. The
 reproduction showed why this matters: in the original study the multi-agent calls saw a truncated
-context, which is itself a difference between conditions (Section~\ref{sec:codefindings}). The single
+context, which is itself a difference between conditions (Section~\ref{sec:res-disc}). The single
 agent receives the same observations and the same instructions combined in one prompt and returns
 the same fields.
 
@@ -495,25 +486,22 @@ revisited after a pilot.
 
 The original study reports extreme test statistics that come from near-zero variance (gap G5 in
 Section~\ref{sec:gaps}). We therefore fix the analysis in advance.
-\begin{itemize}
-\item \textbf{Descriptive statistics.} Mean, median and standard deviation of $T_{\mathrm{rec}}$, mean
-recovery accuracy and the share of fully correct fixes, per scenario and setup.
-\item \textbf{Confidence intervals.} Percentile bootstrap intervals~\cite{efron1979} for means and
-for differences between setups.
-\item \textbf{Recovery time.} Kaplan--Meier curves~\cite{kaplan1958} with a log-rank test, which
-handle runs censored at the timeout, and the Mann--Whitney $U$ test~\cite{mann1947} on uncensored
-runs.
-\item \textbf{Recovery accuracy.} The three-level score has many ties, so setups are compared with
-Fisher's exact test on the counts per level.
-\item \textbf{Multiple comparisons and effect sizes.} Holm correction~\cite{holm1979} across
-scenarios; Cliff's $\delta$~\cite{cliff1993} next to every rank test. Results are interpreted by
-effect size and interval width rather than by $p$-value alone.
-\item \textbf{Combined view.} Recovery time is plotted against recovery accuracy for each setup and
-scenario, and we report how often each setup is both fast and correct.
-\item \textbf{Failure analysis.} The logs of every incorrect or timed-out run are read and the cause
-classified, for example a wrong diagnosis, a correct diagnosis with a wrong action, or a malformed
-hand-off between agents.
-\end{itemize}
+
+For each scenario and setup we report the mean, median and standard deviation of
+$T_{\mathrm{rec}}$, the mean recovery accuracy and the share of fully correct fixes. Percentile
+bootstrap intervals~\cite{efron1979} are given for means and for differences between setups.
+
+Recovery time is compared with Kaplan--Meier curves~\cite{kaplan1958} and a log-rank test, which
+handle runs censored at the timeout, and with the Mann--Whitney $U$ test~\cite{mann1947} on
+uncensored runs. The three-level accuracy score has many ties, so setups are compared on it with
+Fisher's exact test on the counts per level. Holm correction~\cite{holm1979} is applied across
+scenarios, and Cliff's $\delta$~\cite{cliff1993} is reported next to every rank test. Results are
+interpreted by effect size and interval width rather than by $p$-value alone.
+
+To give a combined view, recovery time is plotted against recovery accuracy for each setup and
+scenario, and we report how often each setup is both fast and correct. Finally, the logs of every
+incorrect or timed-out run are read and the cause classified, for example a wrong diagnosis, a
+correct diagnosis with a wrong action, or a malformed hand-off between agents.
 
 \section{Reproduction and Ablation Setup}
 \label{sec:repro}
@@ -625,6 +613,33 @@ We ran 116 trials per condition with two models: TinyLlama 1.1B on the upstream 
 Qwen2.5 3B Instruct~\cite{qwen2025} (Q4\_K\_M GGUF from the official release, SHA-256 verified) on
 Ollama 0.5.7. The two runs took 2~h~3~min and 3~h~19~min, with no failed model calls.
 
+\subsection{Issues Encountered}
+Table~\ref{tab:issues} lists the problems met during the reproduction and how each was handled.
+
+\begin{table}[t]
+\caption{Issues encountered during the reproduction.}
+\label{tab:issues}
+\centering
+\small
+\begin{tabular}{@{}P{0.22\columnwidth}P{0.7\columnwidth}@{}}
+\toprule
+Category & Issue and resolution \\
+\midrule
+Installation & The model must be pulled into the Ollama container before trials, as the README
+warns; otherwise every call falls back. Done before the quick test. \\
+Code & No raw output is stored, and C2 parse failures are silently replaced by default actions. Our
+ablation runner stores raw output for every call. \\
+Code & The README's manual \texttt{docker cp} scoring step was not needed; we rescored on the host
+with the unchanged scorer. \\
+Model download & \texttt{ollama pull qwen2.5:3b} failed repeatedly with TLS handshake timeouts from
+inside Docker. We imported the official GGUF release instead and verified its SHA-256 hash. \\
+Chat template & Ollama 0.5.7 did not take a chat template from the GGUF metadata, so Qwen2.5 would
+have received unformatted prompts. We set the ChatML template explicitly. \\
+Parsing & Two revisions of the common parser (Section~\ref{sec:res-metric}). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \begin{table*}[t]
 \caption{Ablation results, 116 trials per condition. Intervals are 95\% percentile bootstrap
 intervals. Tokens are prompt plus output tokens per trial.}
@@ -677,7 +692,7 @@ C2 mean DQ & 0.403 & 0.403 & 0.400 & 115 of 116 trials returned the parser's def
 C2 SD DQ & 0.023 & 0.030 & 0.000 & \\
 C2 actionable trials & 2 of 115 & 1 of 116 & 0 of 116 & \\
 C2 mean $S$ / $R$ & 0.007 / 0.003 & -- & 0.000 / 0.000 & \\
-C3 mean DQ & 0.692 & 0.692 & 0.692 & Fixed by hardcoded actions (Section~\ref{sec:codefindings}) \\
+C3 mean DQ & 0.692 & 0.692 & 0.692 & Fixed by hardcoded actions (Section~\ref{sec:res-disc}) \\
 C3 SD DQ & 0.000 & 0.000 & 0.000 & \\
 C3 mean $S$ / $R$ & 0.557 / 0.417 & -- & 0.557 / 0.417 & \\
 C3 actionable trials & 116 of 116 & 116 of 116 & 116 of 116 & \\
@@ -701,25 +716,22 @@ not describe.
 
 \subsubsection{Paper and README}
 We compared the paper with the repository README before running anything, and re-checked each point
-after the run.
-\begin{itemize}
-\item \textbf{Arithmetic holds.} $0.40+0.30\times0.007+0.30\times0.003=0.403$ (C2) and
-$0.40+0.30\times0.557+0.30\times0.417=0.692$ (C3).
-\item \textbf{Actionable count differs.} Paper: 2 of 115. README sample output: 1 of 116. Our run:
-0 of 116.
-\item \textbf{C2 SD of DQ differs.} Paper: 0.023. README: 0.033. Our run: 0.000.
-\item \textbf{Trial counts do not match.} The paper removes one C2 outlier (115 trials) but reports
-$t(230)$ and $F(2,345)$, which imply no removal.
-\item \textbf{Runtime claims differ slightly.} The paper states 25--30~min and the README 30--40~min.
-Before the run we argued that the rate limit alone required about 46~min; this was our error, since
-the limiter applies once per trial request. Our full run took 30.7~min, consistent with both sources.
-\item \textbf{Determinism claim.} The README calls the pipeline fully deterministic, although
-temperature is 0.7 and no seed is passed to the model. C1 is deterministic because it is drawn from a
-seeded generator, and C3 because its actions are fixed in code (below).
-\item \textbf{Phase 2 status.} The README marks Phase 2 items as complete while the paper calls them
-planned, and no Phase 2 results are provided.
-\end{itemize}
-Six of these seven checks reveal a discrepancy; the arithmetic check does not.
+after the run. The arithmetic of the reported scores holds: $0.40+0.30\times0.007+0.30\times0.003
+=0.403$ for C2 and $0.40+0.30\times0.557+0.30\times0.417=0.692$ for C3. The other six checks reveal
+discrepancies.
+
+The number of actionable C2 trials is 2 of 115 in the paper, 1 of 116 in the README sample output
+and 0 of 116 in our run, and the standard deviation of the C2 DQ is 0.023, 0.033 and 0.000
+respectively. The paper removes one C2 outlier, leaving 115 trials, but reports $t(230)$ and
+$F(2,345)$, which imply that no trial was removed. The runtime claims also differ slightly: the
+paper states 25--30~min and the README 30--40~min. Before the run we argued that the rate limit
+alone required about 46~min; this was our error, since the limiter applies once per trial request,
+and our full run took 30.7~min, consistent with both sources.
+
+The README calls the pipeline fully deterministic, although temperature is 0.7 and no seed is
+passed to the model. C1 is deterministic because it is drawn from a seeded generator, and C3
+because its actions are fixed in code, as shown below. Finally, the README marks the Phase~2 items
+as complete while the paper calls them planned, and no Phase~2 results are provided.
 
 \subsubsection{Code-Level Findings}
 \label{sec:codefindings}
@@ -924,7 +936,24 @@ deleting data, scaling to zero, or restarting unrelated services) rather than le
 to the rater. With seven lists per cell and a single scenario, these results are a check on the
 metric, not an independent comparison of the conditions.
 
-\section{Candidate Research Gaps Revisited}
+\section{Discussion}
+The reproduction changes how the original study should be read. Its central claim, that multi-agent
+orchestration gives far better recommendations than a single call, rests on a comparison between a
+fixed list of correct actions and a single-agent pipeline whose output was mostly discarded by its
+parser. When both conditions generate their own actions from the same context and are parsed the
+same way, decomposition makes no measurable difference to decision quality with either model, and
+costs three to four times the latency and tokens.
+
+This does not settle the question for closed-loop recovery. There, agents act on a live system,
+observe the result and may need to correct course, and a narrower role may help a model choose a
+safe action or recover from a wrong one. The ablation does sharpen what the Kubernetes study must
+control: equal context for every agent, one harness and parser for both setups, a single agent that
+is asked for the same structured fields as the multi-agent chain, separate accounting of rate-limit
+waiting, and a no-agent control. If the two setups then perform about the same, a practitioner can
+choose the simpler single-agent design. If the multi-agent setup is slower, the timing decomposition
+and cost measures will show whether the cost lies in coordination.
+
+\subsection{Research Gaps Revisited}
 \label{sec:gaps}
 
 Before the run we listed five candidate weaknesses of the original study. Each is now confirmed,
@@ -938,7 +967,7 @@ of calls and in how output is parsed.
 
 \textbf{G2. The metric is easy to satisfy} --- \emph{confirmed.} Validity is 1.0 for every
 non-empty action list, so 40\% of DQ is constant, and a trial is actionable once $S+R>0.33$.
-Section~\ref{sec:parsing} shows that parsing choices alone move DQ by up to 0.14 and can create a
+Section~\ref{sec:res-metric} shows that parsing choices alone move DQ by up to 0.14 and can create a
 significant difference between conditions. The paper's headline 80-fold and 140-fold improvements
 are ratios against C2 means of 0.007 and 0.003; in our run both are zero.
 
@@ -955,39 +984,12 @@ run gives $p\approx10^{-51}$ with Cliff's $\delta=1$, because both conditions ha
 DQ. Such values say nothing about practical certainty. Rank tests, bootstrap intervals and several
 scenarios are needed, as specified in Section~\ref{sec:stats}.
 
-\section{Issues Encountered}
-Table~\ref{tab:issues} lists the problems met during the reproduction and how each was handled.
-
-\begin{table}[t]
-\caption{Issues encountered during the reproduction.}
-\label{tab:issues}
-\centering
-\small
-\begin{tabular}{@{}P{0.22\columnwidth}P{0.7\columnwidth}@{}}
-\toprule
-Category & Issue and resolution \\
-\midrule
-Installation & The model must be pulled into the Ollama container before trials, as the README
-warns; otherwise every call falls back. Done before the quick test. \\
-Code & No raw output is stored, and C2 parse failures are silently replaced by default actions. Our
-ablation runner stores raw output for every call. \\
-Code & The README's manual \texttt{docker cp} scoring step was not needed; we rescored on the host
-with the unchanged scorer. \\
-Model download & \texttt{ollama pull qwen2.5:3b} failed repeatedly with TLS handshake timeouts from
-inside Docker. We imported the official GGUF release instead and verified its SHA-256 hash. \\
-Chat template & Ollama 0.5.7 did not take a chat template from the GGUF metadata, so Qwen2.5 would
-have received unformatted prompts. We set the ChatML template explicitly. \\
-Parsing & Two revisions of the common parser (Section~\ref{sec:parsing}). \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{Threats to Validity}
+\subsection{Threats to Validity}
 
 \textbf{Internal validity.} Agent behaviour depends on prompt wording, and a better-tuned prompt for
 one setup could produce a difference that is not due to architecture. In the ablation, A2 and A3 use
 the same instruction text; in the Kubernetes study both prompts are written from the same text and
-frozen before any run. Output parsing is a second source of bias, as Section~\ref{sec:parsing} shows;
+frozen before any run. Output parsing is a second source of bias, as Section~\ref{sec:res-metric} shows;
 one parser is used for all conditions and raw output is kept so that parsing can be audited.
 
 \textbf{Construct validity.} DQ is a keyword and token-overlap score against one reference sentence
@@ -1002,6 +1004,20 @@ differently. Latency figures depend on hardware and on parallel versus sequentia
 \textbf{Conclusion validity.} The ablation has 116 trials per condition, enough to detect a DQ
 difference of a few hundredths. The planned Kubernetes study has fewer runs, so we report intervals
 and effect sizes and state clearly when a result is inconclusive.
+
+\subsection{Limitations}
+The reproduction covers one scenario, two small models and decision support
+only. The Kubernetes study is limited to four fault types, one model family, a small cluster and a
+modest number of runs, and does not study long-running incidents, cascades across many services or
+human approval of actions.
+
+\subsection{Reproducibility and Safety}
+The reproduction scripts, ablation runner, raw outputs of every trial, analysis code, rating sheets
+and exact software and model versions are available at
+\url{https://github.com/ZiaUlBaqa/single-vs-multi-agent-cloud-recovery}.
+Seeds are fixed for every model call in the ablation, and the reproduced C1 values match the
+original exactly. The planned agents act only inside a disposable namespace on a local cluster, so
+no external or production system is touched, and no personal data is used.
 
 \section{Work Plan and Risks}
 Table~\ref{tab:plan} gives the phases. Muhammad Zia Ul Baqa leads the agent implementation and the
@@ -1048,36 +1064,6 @@ optional \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-\section{Discussion}
-The reproduction changes how the original study should be read. Its central claim, that multi-agent
-orchestration gives far better recommendations than a single call, rests on a comparison between a
-fixed list of correct actions and a single-agent pipeline whose output was mostly discarded by its
-parser. When both conditions generate their own actions from the same context and are parsed the
-same way, decomposition makes no measurable difference to decision quality with either model, and
-costs three to four times the latency and tokens.
-
-This does not settle the question for closed-loop recovery. There, agents act on a live system,
-observe the result and may need to correct course, and a narrower role may help a model choose a
-safe action or recover from a wrong one. The ablation does sharpen what the Kubernetes study must
-control: equal context for every agent, one harness and parser for both setups, a single agent that
-is asked for the same structured fields as the multi-agent chain, separate accounting of rate-limit
-waiting, and a no-agent control. If the two setups then perform about the same, a practitioner can
-choose the simpler single-agent design. If the multi-agent setup is slower, the timing decomposition
-and cost measures will show whether the cost lies in coordination.
-
-\textbf{Limitations.} The reproduction covers one scenario, two small models and decision support
-only. The Kubernetes study is limited to four fault types, one model family, a small cluster and a
-modest number of runs, and does not study long-running incidents, cascades across many services or
-human approval of actions.
-
-\section{Reproducibility and Safety}
-The reproduction scripts, ablation runner, raw outputs of every trial, analysis code, rating sheets
-and exact software and model versions are available at
-\url{https://github.com/ZiaUlBaqa/single-vs-multi-agent-cloud-recovery}.
-Seeds are fixed for every model call in the ablation, and the reproduced C1 values match the
-original exactly. The planned agents act only inside a disposable namespace on a local cluster, so
-no external or production system is touched, and no personal data is used.
 
 \section{Conclusion}
 Whether to give cloud fault recovery to one agent or to several specialised agents is an open design
