@@ -92,18 +92,14 @@ and differ only in how the instructions are split across calls, and checked the 
 against blind human ratings. The original advantage does not come from decomposition, and these
 findings set the controls for the Kubernetes study we propose (Fig.~\ref{fig:overview}).
 
-The main contributions of this paper are:
-\begin{enumerate}
-\item A controlled design for comparing single- and multi-agent recovery on Kubernetes (Sections~\ref{sec:method}--\ref{sec:stats}).
-\item A full reproduction of MyAntFarm.ai, checked against predictions recorded before the run
-(Section~\ref{sec:res-repro}).
-\item A check of the original paper against its README and code that identifies
-discrepancies (Section~\ref{sec:res-disc}).
-\item An ablation on two models that separates the effect of decomposition from prompt content and
-parsing (Section~\ref{sec:res-abl}).
-\item A validity check of the decision-quality metric through a parsing sensitivity analysis and
-a blind human evaluation (Section~\ref{sec:res-metric}).
-\end{enumerate}
+This paper makes five contributions. First, it presents a controlled design for comparing single-
+and multi-agent recovery on Kubernetes (Sections~\ref{sec:method}--\ref{sec:stats}). Second, it
+reports a full reproduction of MyAntFarm.ai, checked against predictions recorded before the run
+(Section~\ref{sec:res-repro}). Third, it checks the original paper against its README and code and
+identifies discrepancies (Section~\ref{sec:res-disc}). Fourth, it presents an ablation on two models
+that separates the effect of decomposition from prompt content and parsing
+(Section~\ref{sec:res-abl}). Fifth, it tests the validity of the decision-quality metric through a
+parsing sensitivity analysis and a blind human evaluation (Section~\ref{sec:res-metric}).
 
 \clearpage
 
