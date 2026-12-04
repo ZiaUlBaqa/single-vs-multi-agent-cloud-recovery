@@ -232,7 +232,24 @@ advantage does not come from decomposition. No controlled, side-by-side comparis
 designs in closed-loop cloud fault recovery appears to exist. Table~\ref{tab:litgaps} summarises how
 the proposed design answers each gap.
 
-\begin{table}[b]
+These gaps lead to the research question of this study: in case of a failure event in a cloud
+environment, does having one agent deal with the entire recovery process, or having multiple agents
+each working on a separate sub-phase (detection, diagnosis and action), perform better, measured by
+recovery time and recovery accuracy? To answer it, the study has four objectives:
+\begin{enumerate}
+\item To build two recovery setups on the same test cloud environment: one agent that performs
+detection, diagnosis and repair on its own, and one multi-agent setup in which separate agents each
+handle one sub-phase.
+\item To create a repeatable set of failure scenarios that can be injected into the test environment
+in a controlled way.
+\item To run both setups, and a no-agent control, against the same injected failures multiple times,
+and record how long recovery takes and whether the fix applied was correct.
+\item To identify under what conditions, if any, splitting the work across agents is worth the added
+complexity.
+\end{enumerate}
+
+\newpage
+\begin{table}[!h]
 \caption{Gaps in prior work and how the proposed design addresses them.}
 \label{tab:litgaps}
 \centering
@@ -250,22 +267,6 @@ with detection and diagnosis accuracy as secondary measures \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-These gaps lead to the research question of this study: in case of a failure event in a cloud
-environment, does having one agent deal with the entire recovery process, or having multiple agents
-each working on a separate sub-phase (detection, diagnosis and action), perform better, measured by
-recovery time and recovery accuracy? To answer it, the study has four objectives:
-\begin{enumerate}
-\item To build two recovery setups on the same test cloud environment: one agent that performs
-detection, diagnosis and repair on its own, and one multi-agent setup in which separate agents each
-handle one sub-phase.
-\item To create a repeatable set of failure scenarios that can be injected into the test environment
-in a controlled way.
-\item To run both setups, and a no-agent control, against the same injected failures multiple times,
-and record how long recovery takes and whether the fix applied was correct.
-\item To identify under what conditions, if any, splitting the work across agents is worth the added
-complexity.
-\end{enumerate}
 
 \section{Background}
 \label{sec:background}
