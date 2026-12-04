@@ -229,7 +229,10 @@ three LLM calls improves the quality and consistency of recommendations at simil
 at the level of decision support, uses a single scenario and a 1.1B-parameter model, and executes no
 repair. Our reproduction (Sections~\ref{sec:repro} and~\ref{sec:results}) shows that its multi-agent
 advantage does not come from decomposition. No controlled, side-by-side comparison of the two
-designs in closed-loop cloud fault recovery appears to exist. Table~\ref{tab:litgaps} summarises how
+designs in closed-loop cloud fault recovery appears to exist. Without one, practitioners cannot tell
+whether the extra calls, tokens and coordination code of a multi-agent pipeline buy faster or more
+correct recovery, or whether a single well-instructed agent would do as well at lower cost. Gaps L1
+to L3 therefore matter in practice as well as in research. Table~\ref{tab:litgaps} summarises how
 the proposed design answers each gap.
 
 These gaps lead to the research question of this study: in case of a failure event in a cloud
