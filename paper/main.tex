@@ -79,6 +79,27 @@ similar to how a hospital has a triage nurse, a doctor who diagnoses, and a surg
 Builders of AIOps tools already make this choice, but largely on intuition rather than controlled
 evidence.
 
+The choice is not only a matter of accuracy. Every extra agent adds at least one more model call, so
+a multi-agent pipeline uses more tokens, waits longer for answers and reaches provider rate limits
+sooner. During an outage these costs matter: a recovery system that takes three times as long to
+decide may leave a service degraded for minutes longer, and one that is billed per token becomes
+expensive when it runs on every alert. On the other hand, a single agent that is asked to detect,
+diagnose and repair in one pass may lose track of the problem or skip a step, and a narrower role
+may make each step easier for a small model to follow. Which effect wins is an empirical question,
+and it can only be answered by running both designs under the same conditions.
+
+Such a comparison is harder to set up fairly than it looks. If the two designs receive different
+context, use different prompts or have their output read by different parsers, any difference in
+the results may come from those choices rather than from the number of agents. A recovery system can
+also appear to succeed when the platform heals itself, for example when Kubernetes restarts a crashed
+pod. A fair study therefore needs the same model, observations, instructions and scoring for both
+designs, and a control in which no agent acts. Recovery must also be judged on two measures at once:
+a design that applies the right fix only after a long delay, or one that acts quickly but applies
+the wrong fix, does not solve the operator's problem. The comparison proposed here therefore records
+both how long recovery takes and whether the applied fix was correct, for every run of every design.
+None of the studies we reviewed meets all of these conditions, and this is the gap that the
+present paper sets out to close.
+
 The evidence that exists is thin. Multi-agent systems for cloud operations are usually built and
 evaluated on their own, with no single-agent baseline run under the same
 conditions~\cite{chen2025aiopslab,chen2025stratus}. The one study we found that compares the two
@@ -102,7 +123,13 @@ that separates the effect of decomposition from prompt content and parsing
 (Section~\ref{sec:res-abl}). Fifth, it tests the validity of the decision-quality metric through a
 parsing sensitivity analysis and a blind human evaluation (Section~\ref{sec:res-metric}).
 
-\clearpage
+The rest of this paper is organised as follows. Section~\ref{sec:related} reviews related work and
+states the research question and objectives. Section~\ref{sec:background} gives background on cloud
+faults, self-adaptive recovery and LLM agents. Sections~\ref{sec:method} to~\ref{sec:stats} present
+the proposed methodology, system design, experimental protocol and statistical analysis plan.
+Section~\ref{sec:repro} describes the reproduction and ablation setup, and Section~\ref{sec:results}
+reports the results. Section~\ref{sec:discussion} discusses the findings, threats to validity and
+limitations, Section~\ref{sec:plan} gives the work plan, and Section~\ref{sec:conclusion} concludes.
 
 \begin{figure*}[t]
 \centering
@@ -205,7 +232,7 @@ advantage does not come from decomposition. No controlled, side-by-side comparis
 designs in closed-loop cloud fault recovery appears to exist. Table~\ref{tab:litgaps} summarises how
 the proposed design answers each gap.
 
-\begin{table}[t]
+\begin{table}[b]
 \caption{Gaps in prior work and how the proposed design addresses them.}
 \label{tab:litgaps}
 \centering
@@ -922,6 +949,7 @@ to the rater. With seven lists per cell and a single scenario, these results are
 metric, not an independent comparison of the conditions.
 
 \section{Discussion}
+\label{sec:discussion}
 The reproduction changes how the original study should be read. Its central claim, that multi-agent
 orchestration gives far better recommendations than a single call, rests on a comparison between a
 fixed list of correct actions and a single-agent pipeline whose output was mostly discarded by its
@@ -1005,6 +1033,7 @@ original exactly. The planned agents act only inside a disposable namespace on a
 no external or production system is touched, and no personal data is used.
 
 \section{Work Plan and Risks}
+\label{sec:plan}
 Table~\ref{tab:plan} gives the phases. Muhammad Zia Ul Baqa leads the agent implementation and the
 Kubernetes and fault-injection setup; Jawad Ali Kharal leads evaluation, metrics collection and
 analysis; both contribute to the literature review, experiments and write-up. Table~\ref{tab:risks}
@@ -1051,6 +1080,7 @@ optional \\
 \end{table}
 
 \section{Conclusion}
+\label{sec:conclusion}
 Whether to give cloud fault recovery to one agent or to several specialised agents is an open design
 question. We reproduced the closest comparative study and found that its decision-quality scores
 reproduce exactly, but that its multi-agent advantage comes from hardcoded actions and a strict
