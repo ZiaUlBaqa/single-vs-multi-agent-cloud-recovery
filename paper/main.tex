@@ -270,7 +270,6 @@ complexity.
 \section{Background}
 \label{sec:background}
 
-\subsection{Faults in Cloud Systems}
 Modern cloud applications run as many small containerised services orchestrated by a platform such
 as Kubernetes~\cite{kubernetes}. This brings flexibility but also many ways to fail. Three families
 of faults are common in practice and are the focus of this work. A \emph{crash fault} occurs when a
@@ -280,7 +279,6 @@ connectivity between services is delayed, lossy or severed. Each fault leaves a 
 in the monitoring data, and a correct repair for one family can be harmful or useless for another.
 Handling such events well is the daily work of site reliability engineering~\cite{beyer2016}.
 
-\subsection{Self-Adaptive Recovery and AIOps}
 A self-adaptive system monitors itself and its environment and changes its own behaviour to keep
 meeting its goals. Automated fault recovery is a closed loop of four steps: \emph{detect} that
 something is wrong, \emph{diagnose} the cause, \emph{act} to repair it, and \emph{verify} that the
@@ -288,7 +286,6 @@ system has returned to a healthy state. AIOps applies machine learning to these 
 language models (LLMs) have recently been used to read logs, metrics and traces and propose a root
 cause or a repair~\cite{chen2024rca,zhang2025survey}.
 
-\subsection{LLM Agents and Agent Decomposition}
 An LLM agent wraps a language model with instructions and, optionally, tools it can call and a loop
 in which it observes results and decides what to do next~\cite{yao2023react}. A system can use a
 single agent for the whole task, or several agents that each receive a narrower instruction and pass
@@ -439,7 +436,6 @@ for the provider's policy rather than its own behaviour.
 
 \section{Experimental Protocol}
 
-\subsection{Run Procedure}
 Each run follows the loop in Fig.~\ref{fig:run}. The cluster is reset to a known healthy state, a
 fault is injected, the agent loop starts, and the run ends when the health check passes or a timeout
 expires. The agent loop polls observations at a fixed interval, which is reported because it bounds
@@ -464,7 +460,6 @@ detection time. Scenario order and setup order are randomised.
 \label{fig:run}
 \end{figure}
 
-\subsection{Definitions of the Measures}
 Let $t_0$ be the time the fault is injected and $t_h$ the time the system is first confirmed
 healthy. The health check passes when all pods of the target deployment are ready, the error rate is
 below a fixed threshold and p95 latency is below a fixed multiple of its baseline, for a fixed number
@@ -487,7 +482,6 @@ underlying cause and stays healthy for a fixed observation window after the heal
 0.5 for a fix that restores health only within that window or addresses only one cause of a compound
 fault, and 0 for an incorrect or harmful fix. Detection and diagnosis accuracy are binary.
 
-\subsection{Number of Runs}
 We plan 20 repetitions per scenario and setup, giving 240 runs (4 scenarios $\times$ 3 setups
 including the no-agent control $\times$ 20), with a per-run timeout of 300~s. With 20 runs per group a
 two-sided rank test has about 80\% power only for large effects, so the repetition count will be
@@ -497,7 +491,7 @@ revisited after a pilot.
 \label{sec:stats}
 
 The original study reports extreme test statistics that come from near-zero variance (gap G5 in
-Section~\ref{sec:gaps}). We therefore fix the analysis in advance.
+Section~\ref{sec:discussion}). We therefore fix the analysis in advance.
 
 For each scenario and setup we report the mean, median and standard deviation of
 $T_{\mathrm{rec}}$, the mean recovery accuracy and the share of fully correct fixes. Percentile
@@ -521,21 +515,17 @@ correct diagnosis with a wrong action, or a malformed hand-off between agents.
 Predictions in this section and the next were recorded on 10~October~2026, before any code was
 run. The reproduction and ablation runs took place on 27--28~November~2026.
 
-\subsection{Paper and Repository}
 We reproduce \emph{Multi-Agent LLM Orchestration Achieves Deterministic, High-Quality Decision
 Support for Incident Response} by P.~Drammeh~\cite{drammeh2025}, an arXiv preprint (cs.AI,
 arXiv:2511.15755; v1 November 2025, v2 January 2026) that has not been peer reviewed. The code is at
 \url{https://github.com/Phildram1/myantfarm-ai} under the MIT licence; we used commit
 \texttt{97ba490}.
 
-\textbf{Why chosen.} It is the only study we found that directly compares single-agent and
-multi-agent LLM designs on identical incident input, and it is light enough to run on a laptop.
-
-\textbf{Venue caveat.} The study has not been peer reviewed, which is one reason a reproduction is
-useful. Our related-work base also includes the peer-reviewed AIOpsLab (MLSys 2025) and Stratus
+We chose it because it is the only study we found that directly compares single-agent and
+multi-agent LLM designs on identical incident input, and it is light enough to run on a laptop. Its
+lack of peer review is a further reason to reproduce it; our related-work base also includes the peer-reviewed AIOpsLab (MLSys 2025) and Stratus
 (NeurIPS 2025).
 
-\subsection{Problem and Approach of the Original Paper}
 During a production incident, telemetry arrives within seconds, but an actionable diagnosis usually
 takes minutes of manual analysis. The paper claims that splitting the work into specialised LLM
 calls gives more specific, more correct and more consistent recommendations at similar latency. Three
@@ -545,14 +535,12 @@ assess risk) assembled by a non-LLM coordinator. An agent is one LLM call with a
 the same TinyLlama model; it has no tools. The system is a set of Docker Compose services that
 simulates AIOps incident response; it does not deploy to a cloud platform. All data are text.
 
-\subsection{Data and Scenario}
-A single synthetic scenario is used: an authentication service regression after deployment v2.4.0
+The study uses a single synthetic scenario: an authentication service regression after deployment v2.4.0
 (previous stable version v2.3.0), with a 45\% error rate on \texttt{/api/v1/login} and
 \texttt{/api/v1/token/refresh}, database connections at 85\% of capacity and p95 latency 13 times
 its baseline. The ground truth is ``rollback auth-service deployment to v2.3.0; verify database
 connection pool''. Each condition runs 116 trials on identical input.
 
-\subsection{Original Metrics and Settings}
 T2U (time to usable understanding) is the time from trial start to the first complete response. C1
 is drawn from a normal distribution with mean 120~s and standard deviation 6.5~s. Decision Quality is
 \begin{equation}
@@ -582,7 +570,6 @@ Statistics & One-way ANOVA; pairwise $t$-tests with Bonferroni correction; Cohen
 \end{tabular}
 \end{table}
 
-\subsection{Our Environment}
 All runs used one machine: AMD Ryzen~7 5825U (8 cores, 16 threads), 16~GB RAM of which 8~GB was
 allocated to Docker, no GPU, Windows~11 Pro with Docker Desktop (WSL2 backend), Docker 29.1.3 and
 Compose 2.40.3. The upstream pipeline ran unchanged on its pinned Ollama 0.1.32 image with
@@ -590,8 +577,6 @@ Compose 2.40.3. The upstream pipeline ran unchanged on its pinned Ollama 0.1.32 
 pre-run draft assumed an older 4-core laptop with 8~GB RAM; the machine actually used is faster, which
 affects latency but not DQ.
 
-\subsection{Ablation Design}
-\label{sec:ablation}
 To separate decomposition from the other differences between C2 and C3, we re-implemented the
 conditions in Table~\ref{tab:ablation} in a single runner that calls Ollama directly. Every condition
 receives the full incident context and uses the same model, temperature (0.7) and output limit
@@ -625,7 +610,6 @@ We ran 116 trials per condition with two models: TinyLlama 1.1B on the upstream 
 Qwen2.5 3B Instruct~\cite{qwen2025} (Q4\_K\_M GGUF from the official release, SHA-256 verified) on
 Ollama 0.5.7. The two runs took 2~h~3~min and 3~h~19~min, with no failed model calls.
 
-\subsection{Issues Encountered}
 Table~\ref{tab:issues} lists the problems met during the reproduction and how each was handled.
 
 \begin{table}[t]
@@ -726,7 +710,6 @@ not describe.
 \subsection{Discrepancies in the Original Materials}
 \label{sec:res-disc}
 
-\subsubsection{Paper and README}
 We compared the paper with the repository README before running anything, and re-checked each point
 after the run. The arithmetic of the reported scores holds: $0.40+0.30\times0.007+0.30\times0.003
 =0.403$ for C2 and $0.40+0.30\times0.557+0.30\times0.417=0.692$ for C3. The other six checks reveal
@@ -745,8 +728,6 @@ passed to the model. C1 is deterministic because it is drawn from a seeded gener
 because its actions are fixed in code, as shown below. Finally, the README marks the Phase~2 items
 as complete while the paper calls them planned, and no Phase~2 results are provided.
 
-\subsubsection{Code-Level Findings}
-\label{sec:codefindings}
 Reading the services at commit \texttt{97ba490} showed the following.
 \begin{enumerate}
 \item \textbf{The C3 actions are hardcoded.} The multi-agent service returns the fixed list
@@ -877,9 +858,7 @@ A0 and A1 have the same latency because they share model output.}
 \label{sec:res-metric}
 Two analyses test whether DQ can carry conclusions about architecture: its sensitivity to the output parser, and its agreement with blind human ratings.
 
-\subsubsection{Sensitivity to Parsing}
-\label{sec:parsing}
-Two revisions of the common parser were made after inspecting raw output, and both were applied to
+The first analysis concerns parsing. Two revisions of the common parser were made after inspecting raw output, and both were applied to
 the stored text rather than by re-running models. The first version accepted restated telemetry
 (``Current deployment: v2.4.0'') and copied placeholders (``[action 1]'') as actions; the first
 contains ``v2.'' and earns full specificity, which inflated TinyLlama's A1 to 0.547 with 74
@@ -890,9 +869,7 @@ A3 deficit of $-0.032$ [$-0.050$, $-0.014$] ($p=0.013$). Merging sub-points into
 removed it ($-0.007$, $p=0.63$). That a parsing rule can create or remove a significant result is
 direct evidence that DQ alone is too fragile to support claims about agent architecture.
 
-\subsubsection{Human Evaluation}
-\label{sec:human}
-Because DQ rewards keywords and length, we drew a stratified random sample of 21 outputs per model
+The second analysis compares DQ with human judgement. Because DQ rewards keywords and length, we drew a stratified random sample of 21 outputs per model
 (seven each from A1, A2 and A3) and had both authors rate each extracted action list independently
 and blind to condition. Correctness was rated 0--2 (2: rolls back to v2.3.0 and addresses the
 database connection pool; 1: one of the two or a plausible alternative; 0: neither), specificity
@@ -966,9 +943,6 @@ waiting, and a no-agent control. If the two setups then perform about the same, 
 choose the simpler single-agent design. If the multi-agent setup is slower, the timing decomposition
 and cost measures will show whether the cost lies in coordination.
 
-\subsection{Research Gaps Revisited}
-\label{sec:gaps}
-
 Before the run we listed five candidate weaknesses of the original study. Each is now confirmed,
 revised or rejected.
 
@@ -997,7 +971,7 @@ run gives $p\approx10^{-51}$ with Cliff's $\delta=1$, because both conditions ha
 DQ. Such values say nothing about practical certainty. Rank tests, bootstrap intervals and several
 scenarios are needed, as specified in Section~\ref{sec:stats}.
 
-\subsection{Threats to Validity}
+Four threats to validity apply to both the ablation and the planned study.
 
 \textbf{Internal validity.} Agent behaviour depends on prompt wording, and a better-tuned prompt for
 one setup could produce a difference that is not due to architecture. In the ablation, A2 and A3 use
@@ -1018,13 +992,11 @@ differently. Latency figures depend on hardware and on parallel versus sequentia
 difference of a few hundredths. The planned Kubernetes study has fewer runs, so we report intervals
 and effect sizes and state clearly when a result is inconclusive.
 
-\subsection{Limitations}
-The reproduction covers one scenario, two small models and decision support
+Beyond these threats, the reproduction covers one scenario, two small models and decision support
 only. The Kubernetes study is limited to four fault types, one model family, a small cluster and a
 modest number of runs, and does not study long-running incidents, cascades across many services or
 human approval of actions.
 
-\subsection{Reproducibility and Safety}
 The reproduction scripts, ablation runner, raw outputs of every trial, analysis code, rating sheets
 and exact software and model versions are available at
 \url{https://github.com/ZiaUlBaqa/single-vs-multi-agent-cloud-recovery}.
