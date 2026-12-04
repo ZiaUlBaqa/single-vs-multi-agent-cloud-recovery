@@ -222,7 +222,11 @@ ways. Some assume that a multi-agent design is better and build one without comp
 single-agent version under the same conditions (L1). Others compare single- and multi-agent setups
 in a different context, such as incident-response decision support, rather than closed-loop cloud
 fault recovery (L2). Many measure only one side of the picture, either how fast the system responds
-or how correct the fix is, but not both (L3).
+or how correct the fix is, but not both (L3). Benchmarks such as AIOpsLab make it possible to test
+an agent on injected faults, but they report each agent design on its own rather than as a paired
+comparison under identical conditions. Work on incident-response decision support, in turn, scores
+the recommendation an agent writes rather than the state of the system once that recommendation has
+been applied.
 
 The closest comparative study~\cite{drammeh2025} reports that splitting incident analysis across
 three LLM calls improves the quality and consistency of recommendations at similar latency. It works
@@ -232,7 +236,7 @@ advantage does not come from decomposition. No controlled, side-by-side comparis
 designs in closed-loop cloud fault recovery appears to exist. Without one, practitioners cannot tell
 whether the extra calls, tokens and coordination code of a multi-agent pipeline buy faster or more
 correct recovery, or whether a single well-instructed agent would do as well at lower cost. Gaps L1
-to L3 therefore matter in practice as well as in research. Table~\ref{tab:litgaps} summarises how
+to L3 therefore matter to the teams that operate cloud services as much as to researchers. Table~\ref{tab:litgaps} summarises how
 the proposed design answers each gap.
 
 These gaps lead to the research question of this study: in case of a failure event in a cloud
