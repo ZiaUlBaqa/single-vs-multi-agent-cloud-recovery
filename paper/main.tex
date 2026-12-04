@@ -128,8 +128,9 @@ states the research question and objectives. Section~\ref{sec:background} gives 
 faults, self-adaptive recovery and LLM agents. Sections~\ref{sec:method} to~\ref{sec:stats} present
 the proposed methodology, system design, experimental protocol and statistical analysis plan.
 Section~\ref{sec:repro} describes the reproduction and ablation setup, and Section~\ref{sec:results}
-reports the results. Section~\ref{sec:discussion} discusses the findings, threats to validity and
-limitations, Section~\ref{sec:plan} gives the work plan, and Section~\ref{sec:conclusion} concludes.
+reports the results. Section~\ref{sec:discussion} discusses the findings, revisits the weaknesses we
+identified in the original study and covers threats to validity and limitations, and
+Section~\ref{sec:conclusion} concludes.
 
 \begin{figure*}[t]
 \centering
@@ -1012,53 +1013,6 @@ Seeds are fixed for every model call in the ablation, and the reproduced C1 valu
 original exactly. The planned agents act only inside a disposable namespace on a local cluster, so
 no external or production system is touched, and no personal data is used.
 
-\section{Work Plan and Risks}
-\label{sec:plan}
-Table~\ref{tab:plan} gives the phases. Muhammad Zia Ul Baqa leads the agent implementation and the
-Kubernetes and fault-injection setup; Jawad Ali Kharal leads evaluation, metrics collection and
-analysis; both contribute to the literature review, experiments and write-up. Table~\ref{tab:risks}
-lists the main risks.
-
-\begin{table}[t]
-\caption{Phases, lead and planned duration.}
-\label{tab:plan}
-\centering
-\small
-\begin{tabular}{@{}lP{0.5\columnwidth}ll@{}}
-\toprule
-Phase & Activity & Lead & Duration \\
-\midrule
-P1 & Reproduce the baseline and run the ablation (complete) & Both & 1 week \\
-P2 & Set up kind, Prometheus and Chaos Mesh; script the four faults & Baqa & 2 weeks \\
-P3 & Implement both agent setups in one harness & Baqa & 2 weeks \\
-P4 & Pilot runs, then the full set of runs & Kharal & 2 weeks \\
-P5 & Analysis, plots and failure analysis & Kharal & 1 week \\
-P6 & Write-up and review & Both & 1 week \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[t]
-\caption{Main risks and planned mitigations.}
-\label{tab:risks}
-\centering
-\small
-\begin{tabular}{@{}P{0.32\columnwidth}P{0.6\columnwidth}@{}}
-\toprule
-Risk & Mitigation \\
-\midrule
-Memory for the cluster and model & Small target application; kind instead of a VM-based cluster; a
-3B local model or a hosted interface \\
-Rate limits on a hosted interface & Log waiting time separately; spread runs over sessions; cap
-retries \\
-Agents take unsafe actions & Whitelisted actions, namespace-limited access and a kill switch \\
-Runs too noisy to separate setups & Pilot first; increase repetitions if intervals are too wide \\
-Scope grows beyond the time available & Fix the four scenarios in advance; treat extras as
-optional \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 \section{Conclusion}
 \label{sec:conclusion}
 Whether to give cloud fault recovery to one agent or to several specialised agents is an open design
@@ -1070,66 +1024,6 @@ three to four times as long. Blind human ratings agreed that the two structures 
 equal quality. However, decision quality is sensitive to parsing, and for the stronger model it did
 not track human judgement, so claims about architecture need human checks. These findings set the controls for the planned closed-loop
 comparison on Kubernetes, with recovery time and recovery accuracy as the two metrics.
-
-\appendices
-\section{Prompt Skeletons for the Kubernetes Study}
-The skeletons below show the intended structure. Wording will be finalised and frozen before any
-run.
-{\footnotesize
-\begin{verbatim}
-[SINGLE AGENT]
-Input: metrics snapshot, recent events,
-       allowed actions.
-Task:  1) is there an anomaly, and where?
-       2) what is the most likely cause?
-       3) choose ONE allowed action.
-Output (JSON): {anomaly, service, symptom,
-                cause, evidence, action, args}
-
-[DETECTOR]
-Input: metrics snapshot, recent events.
-Task:  decide if an anomaly exists and
-       name the affected service.
-Output (JSON): {anomaly, service, symptom}
-
-[DIAGNOSER]
-Input: Detector output, metrics, events.
-Task:  name the most probable cause.
-Output (JSON): {cause, evidence}
-
-[ACTOR]
-Input: Diagnoser output, metrics, events,
-       allowed actions.
-Task:  choose and apply ONE action.
-Output (JSON): {action, args, reason}
-\end{verbatim}
-}
-
-\section{Ablation Prompts}
-A2 sends the following in one call. A3 sends the same three instructions as three calls; the second
-call also receives the first call's diagnosis and the third the second call's actions. Each prompt
-begins with the full incident context.
-{\footnotesize
-\begin{verbatim}
-You are handling a production incident.
-<incident context>
-Do the following:
-1. State the most likely root cause in one
-   sentence.
-2. Give up to three remediation actions. Be
-   specific: name the service, the version
-   and the command where possible.
-3. Assess the risk of the remediation in one
-   sentence.
-Format:
-ROOT CAUSE: [sentence]
-ACTIONS:
-- [action 1]
-- [action 2]
-- [action 3]
-RISK: [sentence]
-\end{verbatim}
-}
 
 \begin{thebibliography}{99}
 
