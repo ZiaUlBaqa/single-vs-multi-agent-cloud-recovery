@@ -227,12 +227,10 @@ with detection and diagnosis accuracy as secondary measures \\
 \end{tabular}
 \end{table}
 
-\subsection{Research Question}
-In case of a failure event in a cloud environment, does having one agent deal with the entire
-recovery process, or having multiple agents each working on a separate sub-phase (detection,
-diagnosis and action), perform better, measured by recovery time and recovery accuracy?
-
-\subsection{Objectives}
+These gaps lead to the research question of this study: in case of a failure event in a cloud
+environment, does having one agent deal with the entire recovery process, or having multiple agents
+each working on a separate sub-phase (detection, diagnosis and action), perform better, measured by
+recovery time and recovery accuracy? To answer it, the study has four objectives:
 \begin{enumerate}
 \item To build two recovery setups on the same test cloud environment: one agent that performs
 detection, diagnosis and repair on its own, and one multi-agent setup in which separate agents each
@@ -323,15 +321,13 @@ identify the network cause \\
 \section{Proposed Methodology}
 \label{sec:method}
 
-\subsection{Test Environment}
 We will run a local Kubernetes cluster with kind~\cite{kind}, which runs cluster nodes as Docker
 containers and needs no paid cloud infrastructure. Prometheus will collect live metrics from the
 cluster (CPU, memory, error rates, latency), which is the same information both agent setups use to
 notice that something is wrong. Chaos Mesh~\cite{chaosmesh} will inject controlled, repeatable
 failures, and deliberate misconfigurations will be applied through ordinary Kubernetes manifests, as
-explained in Section~\ref{sec:faults}.
+explained in Section~\ref{sec:design}.
 
-\subsection{Agent Setups}
 Both setups use the same open-source model. A hosted free-tier API such as Groq is one option; a
 local model served by Ollama~\cite{ollama} is the other, and the reproduction showed that a 3B model
 runs at usable speed on our hardware. Both setups are implemented in the same harness code rather
@@ -340,14 +336,12 @@ between them. The single agent reads the metrics, reasons about the likely cause
 in one structured reply. In the multi-agent setup a Detector watches for anomalies, a Diagnoser names
 the probable cause and an Actor decides and applies the action.
 
-\subsection{Experimental Control}
 Each failure scenario is run multiple times on both setups and on a no-agent control in which the
 fault is injected and nothing acts. The control is needed because Kubernetes already restarts
 crashed pods and Chaos Mesh faults end when their duration expires; without it, recovery could be
 credited to an agent that did nothing useful. Both agent setups are kept as similar as possible: same
 model, same environment, same failures, same observations and the same output fields.
 
-\subsection{Metrics}
 The two primary metrics are recovery time and recovery accuracy. Recovery time is the time between
 a failure being injected and the system being confirmed back to a healthy state. Recovery accuracy
 records whether the action taken fixed the underlying problem, checked against the known
@@ -355,7 +349,6 @@ ground-truth cause of each injected failure. Two secondary measures are also rec
 diagnosis accuracy, that is, whether the agents flagged the right service and named the real cause,
 and cost, measured as model calls and tokens per run.
 
-\subsection{Expected Outcomes}
 We expect one of three outcomes: the multi-agent setup clearly performs better; the two setups
 perform about the same and splitting the work is not worth the extra complexity; or the multi-agent
 setup is slower because of coordination overhead. The reproduction and ablation in this paper point
@@ -363,8 +356,8 @@ towards the second or third outcome for decision quality, but they cover a singl
 executed repairs, so the question remains open for closed-loop recovery.
 
 \section{Proposed System Design}
+\label{sec:design}
 
-\subsection{Overall Architecture}
 Fig.~\ref{fig:setups} shows the two recovery setups. In both, Prometheus metrics and Kubernetes
 events are the only observations, and the same set of Kubernetes actions is the only way to change
 the cluster.
@@ -394,7 +387,6 @@ only the agent structure differs.}
 \label{fig:setups}
 \end{figure}
 
-\subsection{Agent Roles}
 Table~\ref{tab:roles} defines what each agent receives and produces. Every agent in the multi-agent
 setup receives the full raw observations in addition to the previous agent's output. The
 reproduction showed why this matters: in the original study the multi-agent calls saw a truncated
@@ -402,8 +394,6 @@ context, which is itself a difference between conditions (Section~\ref{sec:res-d
 agent receives the same observations and the same instructions combined in one prompt and returns
 the same fields.
 
-\subsection{Fault Scenarios}
-\label{sec:faults}
 Table~\ref{tab:faults} lists the planned scenarios. A fault is only useful for this study if a
 correct action within the allowed action space can resolve it and the system does not recover on
 its own. We therefore inject S1 and S2 as misconfigurations through the deployment manifest, which
@@ -413,13 +403,11 @@ diagnosis only. Chaos engineering of this kind is an established way to study ho
 under failure~\cite{basiri2016}. The accepted remediations are fixed before any run, so that scoring
 is not adjusted afterwards.
 
-\subsection{Action Space and Safety}
 Both setups may call only a small whitelist of actions: roll back a deployment, restart a
 deployment, scale a deployment, change a resource limit and delete a named pod. All other commands
 are rejected. The agents run with Kubernetes role-based access control limited to a single test
 namespace, and a human-controlled kill switch stops the loop at any time.
 
-\subsection{Shared Model and Configuration}
 Both setups use the same model with the same temperature, maximum output length, seed policy and
 retry rule. Time spent waiting on a rate limit is logged separately from model time, because a
 three-call design hits a rate limit sooner than a one-call design and would otherwise be penalised
