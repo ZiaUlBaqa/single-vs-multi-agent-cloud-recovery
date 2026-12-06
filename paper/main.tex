@@ -237,8 +237,11 @@ advantage does not come from decomposition. No controlled, side-by-side comparis
 designs in closed-loop cloud fault recovery appears to exist. Without one, practitioners cannot tell
 whether the extra calls, tokens and coordination code of a multi-agent pipeline buy faster or more
 correct recovery, or whether a single well-instructed agent would do as well at lower cost. Gaps L1
-to L3 therefore matter to the teams that operate cloud services as much as to researchers. Table~\ref{tab:litgaps} summarises how
-the proposed design answers each gap.
+to L3 therefore matter to the teams that operate cloud services as much as to researchers. The proposed design
+answers each gap directly. For L1, both setups share the same model, cluster, faults, observations,
+action space and harness code, so only the agent structure differs. For L2, faults are injected into
+a live Kubernetes cluster and the agents apply real repairs. For L3, recovery time and recovery
+accuracy are recorded for every run, with detection and diagnosis accuracy as secondary measures.
 
 These gaps lead to the research question of this study: in case of a failure event in a cloud
 environment, does having one agent deal with the entire recovery process, or having multiple agents
@@ -255,26 +258,6 @@ and record how long recovery takes and whether the fix applied was correct.
 \item To identify under what conditions, if any, splitting the work across agents is worth the added
 complexity.
 \end{enumerate}
-
-\newpage
-\begin{table}[!h]
-\caption{Gaps in prior work and how the proposed design addresses them.}
-\label{tab:litgaps}
-\centering
-\small
-\begin{tabular}{@{}P{0.32\columnwidth}P{0.6\columnwidth}@{}}
-\toprule
-Gap & Proposed response \\
-\midrule
-L1: No like-for-like comparison & Both setups share the same model, cluster, faults, observations,
-action space and harness code; only the agent structure differs \\
-L2: Decision support rather than closed-loop recovery & Faults are injected into a live Kubernetes
-cluster and the agents apply real repairs \\
-L3: Speed or accuracy, not both & Recovery time and recovery accuracy are recorded for every run,
-with detection and diagnosis accuracy as secondary measures \\
-\bottomrule
-\end{tabular}
-\end{table}
 
 \section{Background}
 \label{sec:background}
@@ -557,27 +540,10 @@ is drawn from a normal distribution with mean 120~s and standard deviation 6.5~s
 \end{equation}
 where $V$ is the fraction of valid actions, $S$ a keyword score for concrete identifiers (levels 1.0,
 0.67, 0.33, 0) and $R$ the token overlap of each action with the ground-truth sentence (levels 1.0,
-0.75, 0.5, 0.25, 0). A trial is \emph{actionable} if $\mathrm{DQ}>0.5$. Table~\ref{tab:origsettings}
-lists the settings.
-
-\begin{table}[t]
-\caption{Original experimental settings.}
-\label{tab:origsettings}
-\centering
-\small
-\begin{tabular}{@{}P{0.3\columnwidth}P{0.62\columnwidth}@{}}
-\toprule
-Setting & Value \\
-\midrule
-Model & TinyLlama 1.1B~\cite{zhang2024tinyllama}, 4-bit, Ollama 0.1.32 \\
-Temperature / seed & 0.7 / 42 \\
-Trials & 116 per condition \\
-Rate limit & 10 requests per minute \\
-DQ weights & $V$ 0.40, $S$ 0.30, $R$ 0.30 \\
-Statistics & One-way ANOVA; pairwise $t$-tests with Bonferroni correction; Cohen's $d$ \\
-\bottomrule
-\end{tabular}
-\end{table}
+0.75, 0.5, 0.25, 0). A trial is \emph{actionable} if $\mathrm{DQ}>0.5$. The original study used
+TinyLlama 1.1B~\cite{zhang2024tinyllama} in 4-bit form on Ollama 0.1.32, temperature 0.7 with seed
+42, 116 trials per condition and a rate limit of 10 requests per minute, and analysed the results
+with a one-way ANOVA, pairwise $t$-tests with Bonferroni correction and Cohen's $d$.
 
 All runs used one machine: AMD Ryzen~7 5825U (8 cores, 16 threads), 16~GB RAM of which 8~GB was
 allocated to Docker, no GPU, Windows~11 Pro with Docker Desktop (WSL2 backend), Docker 29.1.3 and
@@ -586,8 +552,13 @@ Compose 2.40.3. The upstream pipeline ran unchanged on its pinned Ollama 0.1.32 
 pre-run draft assumed an older 4-core laptop with 8~GB RAM; the machine actually used is faster, which
 affects latency but not DQ.
 
-To separate decomposition from the other differences between C2 and C3, we re-implemented the
-conditions in Table~\ref{tab:ablation} in a single runner that calls Ollama directly. Every condition
+To separate decomposition from the other differences between C2 and C3, we re-implemented four
+conditions in a single runner that calls Ollama directly. A0 uses the upstream C2 prompt and parser,
+including its default actions, and replicates C2. A1 keeps the C2 prompt but uses a common parser
+without defaults, which isolates the effect of the parser. A2 is one call that carries diagnosis,
+remediation and risk instructions, so A1 against A2 isolates prompt content. A3 splits the A2
+instructions over three sequential calls (diagnose, plan, assess risk), so A2 against A3 isolates
+decomposition. Every condition
 receives the full incident context and uses the same model, temperature (0.7) and output limit
 (512 tokens). Trial $i$ uses seed $42+i$ in every condition, and the order of conditions within a
 trial is shuffled. A0 and A1 share prompt and seed, and their raw outputs were identical in all 116
@@ -597,90 +568,19 @@ top-level bullet with the indented lines under it, and discards lines that resta
 telemetry or copy the prompt's placeholders. Each trial is scored with the unchanged upstream DQ
 scorer. The published C3 serves as the reference multi-agent condition.
 
-\begin{table}[t]
-\caption{Ablation conditions.}
-\label{tab:ablation}
-\centering
-\small
-\begin{tabular}{@{}lP{0.42\columnwidth}P{0.34\columnwidth}@{}}
-\toprule
-ID & Condition & Isolates \\
-\midrule
-A0 & Upstream C2 prompt and parser, including its default actions & Replicates C2 \\
-A1 & Upstream C2 prompt, common parser, no defaults & Effect of the parser \\
-A2 & One call with diagnosis, remediation and risk instructions & Prompt content (A1 vs.\ A2) \\
-A3 & The A2 instructions split over three sequential calls: diagnose, plan, assess risk & Decomposition
-(A2 vs.\ A3) \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 We ran 116 trials per condition with two models: TinyLlama 1.1B on the upstream Ollama 0.1.32, and
 Qwen2.5 3B Instruct~\cite{qwen2025} (Q4\_K\_M GGUF from the official release, SHA-256 verified) on
 Ollama 0.5.7. The two runs took 2~h~3~min and 3~h~19~min, with no failed model calls.
 
-Table~\ref{tab:issues} lists the problems met during the reproduction and how each was handled.
-
-\begin{table}[t]
-\caption{Issues encountered during the reproduction.}
-\label{tab:issues}
-\centering
-\small
-\begin{tabular}{@{}P{0.22\columnwidth}P{0.7\columnwidth}@{}}
-\toprule
-Category & Issue and resolution \\
-\midrule
-Installation & The model must be pulled into the Ollama container before trials, as the README
-warns; otherwise every call falls back. Done before the quick test. \\
-Code & No raw output is stored, and C2 parse failures are silently replaced by default actions. Our
-ablation runner stores raw output for every call. \\
-Code & The README's manual \texttt{docker cp} scoring step was not needed; we rescored on the host
-with the unchanged scorer. \\
-Model download & \texttt{ollama pull qwen2.5:3b} failed repeatedly with TLS handshake timeouts from
-inside Docker. We imported the official GGUF release instead and verified its SHA-256 hash. \\
-Chat template & Ollama 0.5.7 did not take a chat template from the GGUF metadata, so Qwen2.5 would
-have received unformatted prompts. We set the ChatML template explicitly. \\
-Parsing & Two revisions of the common parser (Section~\ref{sec:res-metric}). \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table*}[t]
-\caption{Ablation results, 116 trials per condition. Intervals are 95\% percentile bootstrap
-intervals. Tokens are prompt plus output tokens per trial.}
-\label{tab:ablresults}
-\centering
-\small
-\begin{tabular}{@{}llccccccc@{}}
-\toprule
-Model & Cond. & Parsed & Mean DQ [95\% CI] & SD DQ & DQ $>0.5$ & Mean T2U s [95\% CI] & Calls & Tokens \\
-\midrule
-TinyLlama 1.1B & A0 & 2/116 & 0.405 [0.400, 0.412] & 0.035 & 2/116 & 9.7 [9.3, 10.2] & 1 & 448 \\
- & A1 & 114/116 & 0.548 [0.528, 0.567] & 0.109 & 87/116 & 9.7 [9.3, 10.1] & 1 & 448 \\
- & A2 & 112/116 & 0.548 [0.521, 0.572] & 0.139 & 81/116 & 10.8 [10.4, 11.1] & 1 & 537 \\
- & A3 & 98/116 & 0.511 [0.467, 0.552] & 0.236 & 85/116 & 33.4 [32.3, 34.6] & 3 & 1781 \\
-\midrule
-Qwen2.5 3B & A0 & 116/116 & 0.718 [0.704, 0.731] & 0.073 & 116/116 & 9.1 [8.7, 9.5] & 1 & 300 \\
- & A1 & 116/116 & 0.728 [0.716, 0.740] & 0.067 & 116/116 & 9.1 [8.7, 9.6] & 1 & 302 \\
- & A2 & 116/116 & 0.755 [0.745, 0.765] & 0.056 & 116/116 & 19.0 [18.3, 19.7] & 1 & 481 \\
- & A3 & 116/116 & 0.749 [0.737, 0.759] & 0.060 & 116/116 & 65.5 [63.2, 67.7] & 3 & 1812 \\
-\midrule
-Published C3 & -- & -- & 0.692 [0.692, 0.692] & 0.000 & 116/116 & 7.1 [6.8, 7.4] & 2 & -- \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\section{Results}
-\label{sec:results}
-Subsections~\ref{sec:res-repro}--\ref{sec:res-metric} report the results for the second to fifth
-contributions listed in Section~\ref{sec:intro}, in the same order; the first contribution, the study
-design, is given in Sections~\ref{sec:method}--\ref{sec:stats}.
-
-\subsection{Reproduction of MyAntFarm.ai}
-\label{sec:res-repro}
-
-Table~\ref{tab:repro} compares the original values, our pre-run predictions and the measured values
-from a full run of 348 trials. No trial used the evaluator's fallback path.
+Several practical problems arose. The model must be pulled into the Ollama container before any
+trial, as the README warns, or every call falls back; we did this before the first test. The pipeline
+stores no raw output and silently replaces C2 parse failures with default actions, so our ablation
+runner stores the raw output of every call. The README's manual \texttt{docker cp} scoring step was
+not needed, because we rescored on the host with the unchanged scorer. Pulling
+\texttt{qwen2.5:3b} inside Docker failed repeatedly with TLS handshake timeouts, which is why we
+imported the official GGUF release. Ollama 0.5.7 did not take a chat template from the GGUF
+metadata, so we set the ChatML template explicitly; otherwise Qwen2.5 would have received
+unformatted prompts. Finally, the common parser was revised twice (Section~\ref{sec:res-metric}).
 
 \begin{table*}[t]
 \caption{Original values, pre-run predictions and reproduced values (116 trials per condition).}
@@ -708,6 +608,43 @@ Longest trial (s) & 4009 (C2) & -- & 17.1 (C3) & No hangs \\
 \bottomrule
 \end{tabular}
 \end{table*}
+
+\section{Results}
+\label{sec:results}
+Subsections~\ref{sec:res-repro}--\ref{sec:res-metric} report the results for the second to fifth
+contributions listed in Section~\ref{sec:intro}, in the same order; the first contribution, the study
+design, is given in Sections~\ref{sec:method}--\ref{sec:stats}.
+
+\begin{table*}[t]
+\caption{Ablation results, 116 trials per condition. Intervals are 95\% percentile bootstrap
+intervals. Tokens are prompt plus output tokens per trial.}
+\label{tab:ablresults}
+\centering
+\small
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+Model & Cond. & Parsed & Mean DQ [95\% CI] & SD DQ & DQ $>0.5$ & Mean T2U s [95\% CI] & Calls & Tokens \\
+\midrule
+TinyLlama 1.1B & A0 & 2/116 & 0.405 [0.400, 0.412] & 0.035 & 2/116 & 9.7 [9.3, 10.2] & 1 & 448 \\
+ & A1 & 114/116 & 0.548 [0.528, 0.567] & 0.109 & 87/116 & 9.7 [9.3, 10.1] & 1 & 448 \\
+ & A2 & 112/116 & 0.548 [0.521, 0.572] & 0.139 & 81/116 & 10.8 [10.4, 11.1] & 1 & 537 \\
+ & A3 & 98/116 & 0.511 [0.467, 0.552] & 0.236 & 85/116 & 33.4 [32.3, 34.6] & 3 & 1781 \\
+\midrule
+Qwen2.5 3B & A0 & 116/116 & 0.718 [0.704, 0.731] & 0.073 & 116/116 & 9.1 [8.7, 9.5] & 1 & 300 \\
+ & A1 & 116/116 & 0.728 [0.716, 0.740] & 0.067 & 116/116 & 9.1 [8.7, 9.6] & 1 & 302 \\
+ & A2 & 116/116 & 0.755 [0.745, 0.765] & 0.056 & 116/116 & 19.0 [18.3, 19.7] & 1 & 481 \\
+ & A3 & 116/116 & 0.749 [0.737, 0.759] & 0.060 & 116/116 & 65.5 [63.2, 67.7] & 3 & 1812 \\
+\midrule
+Published C3 & -- & -- & 0.692 [0.692, 0.692] & 0.000 & 116/116 & 7.1 [6.8, 7.4] & 2 & -- \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Reproduction of MyAntFarm.ai}
+\label{sec:res-repro}
+
+Table~\ref{tab:repro} compares the original values, our pre-run predictions and the measured values
+from a full run of 348 trials. No trial used the evaluator's fallback path.
 
 The decision-quality results reproduce. Our latency predictions were wrong in both directions: we
 expected slower inference on weaker hardware, but the machine used was faster than planned, and we
@@ -816,6 +753,10 @@ longer answers.
 single call with the upstream prompt and parser, scores above the 0.692 that C3 obtains from
 hardcoded actions.
 
+\subsection{Validity of the Decision-Quality Metric}
+\label{sec:res-metric}
+Two analyses test whether DQ can carry conclusions about architecture: its sensitivity to the output parser, and its agreement with blind human ratings.
+
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}
@@ -862,10 +803,6 @@ hardcoded actions.
 A0 and A1 have the same latency because they share model output.}
 \label{fig:tradeoff}
 \end{figure}
-
-\subsection{Validity of the Decision-Quality Metric}
-\label{sec:res-metric}
-Two analyses test whether DQ can carry conclusions about architecture: its sensitivity to the output parser, and its agreement with blind human ratings.
 
 The first analysis concerns parsing. Two revisions of the common parser were made after inspecting raw output, and both were applied to
 the stored text rather than by re-running models. The first version accepted restated telemetry
