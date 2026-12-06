@@ -114,14 +114,15 @@ and differ only in how the instructions are split across calls, and checked the 
 against blind human ratings. The original advantage does not come from decomposition, and these
 findings set the controls for the Kubernetes study we propose (Fig.~\ref{fig:overview}).
 
-This paper makes five contributions. First, it presents a controlled design for comparing single
+This paper makes six contributions. First, it presents a controlled design for comparing single
 and multi-agent recovery on Kubernetes (Sections~\ref{sec:method}--\ref{sec:stats}). Second, it
 reports a full reproduction of MyAntFarm.ai, checked against predictions recorded before the run
 (Section~\ref{sec:res-repro}). Third, it checks the original paper against its README and code and
 identifies discrepancies (Section~\ref{sec:res-disc}). Fourth, it presents an ablation on two models
 that separates the effect of decomposition from prompt content and parsing
 (Section~\ref{sec:res-abl}). Fifth, it tests the validity of the decision-quality metric through a
-parsing sensitivity analysis and a blind human evaluation (Section~\ref{sec:res-metric}).
+parsing sensitivity analysis and a blind human evaluation (Section~\ref{sec:res-metric}). Sixth, it
+reports a first, reduced run of the Kubernetes study on a live cluster (Section~\ref{sec:res-k8s}).
 
 The rest of this paper is organised as follows. Section~\ref{sec:related} reviews related work and
 states the research question and objectives. Section~\ref{sec:background} gives background on cloud
@@ -618,7 +619,7 @@ ChatML template by hand. Finally, the common parser was revised twice
 
 \section{Results}
 \label{sec:results}
-Subsections~\ref{sec:res-repro}--\ref{sec:res-metric} report the results for the second to fifth
+Subsections~\ref{sec:res-repro}--\ref{sec:res-k8s} report the results for the second to sixth
 contributions listed in Section~\ref{sec:intro}, in the same order; the first contribution, the study
 design, is given in Sections~\ref{sec:method}--\ref{sec:stats}.
 
@@ -881,6 +882,76 @@ lists, but they agreed on just one ($\kappa=-0.22$ for both models). We therefor
 about safety from it. The planned study will fix harmful actions in advance as a closed list, such
 as deleting data, scaling to zero or restarting unrelated services. With only seven lists per cell and one scenario, these ratings check
 the metric rather than compare the conditions.
+
+\subsection{Closed-Loop Recovery on Kubernetes}
+\label{sec:res-k8s}
+
+We then ran a first, reduced version of the Kubernetes study. The test application has a frontend,
+a backend with two replicas and a load generator sending 10 requests per second, all on a
+single-node kind cluster. Both setups used Qwen2.5 3B at temperature 0.7 and could take at most
+three actions per run. A run counted as recovered when all pods were ready, the error rate was below
+5\% and p95 latency was back near its baseline for three samples in a row. The timeout was 300~s.
+We changed the harness after a 12-run pilot, mainly to fix how observations and actions were read,
+and the pilot runs are not used here. Because each run takes about six minutes, we stopped at 63 runs
+instead of the 240 planned: 25 with the single agent, 23 with the multi-agent setup and 15 with no
+agent. That gives five to seven runs per scenario for each agent setup and three or four for the
+control.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar=1pt, area legend, bar width=12pt,
+  width=1.04\columnwidth, height=4.6cm,
+  ymin=0, ymax=115, ytick={0,25,50,75,100},
+  ylabel={Runs recovered (\%)},
+  symbolic x coords={S1,S2,S3,S4}, xtick=data,
+  enlarge x limits=0.2,
+  nodes near coords, nodes near coords style={font=\tiny},
+  legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south, legend columns=3, draw=none},
+  tick label style={font=\footnotesize}, label style={font=\footnotesize},
+]
+\addplot[fill=black!75, draw=black] coordinates {(S1,0) (S2,71) (S3,100) (S4,60)};
+\addplot[fill=black!35, draw=black] coordinates {(S1,0) (S2,0) (S3,100) (S4,17)};
+\addplot[fill=white, draw=black] coordinates {(S1,0) (S2,0) (S3,100) (S4,0)};
+\legend{Single agent, Multi-agent, No agent}
+\end{axis}
+\end{tikzpicture}
+\caption{Share of runs that recovered within 300~s, by scenario and setup. In S3 the injected delay
+ends after 120~s, so every run recovers whether or not an agent acts.}
+\label{fig:k8s}
+\end{figure}
+
+Fig.~\ref{fig:k8s} shows how many runs recovered. The single agent did better than the multi-agent
+setup. Over all scenarios it recovered 14 of 25 runs against 8 of 23, and its mean recovery accuracy
+was 0.38 against 0.02. The difference in accuracy is $-0.36$ (95\% CI $[-0.54,-0.18]$;
+Mann--Whitney $p=0.001$). Eight single-agent runs were fully correct and no multi-agent run was. The
+multi-agent setup also cost more: 9.8 model calls and about 7{,}800 tokens per run, against 3.4
+calls and about 3{,}600 tokens. It took its first action later as well, after 91~s on average
+against 74~s.
+
+The scenarios behaved very differently. Nobody fixed the bad rollout in S1. In 6 of the 12 agent
+runs the cause was named correctly, but the agents then restarted the backend, scaled it or changed
+its memory limit. Only one run tried a rollback, and it came after a restart. A restart creates a new
+revision, so the rollback only undid the restart and the broken version stayed in place. In S2 the
+single agent recovered 5 of 7 runs, in 143~s on average, by raising the memory limit. The
+multi-agent setup recovered none of its 5 runs. Its Actor mostly scaled the backend or set the
+memory limit to 48~Mi, the same value that caused the fault. This is the largest gap in a single
+scenario (log-rank $p=0.021$), but it does not stay significant after Holm correction ($p=0.084$).
+In S3 every run recovered after 167 to 180~s, with or without an agent, because the delay simply
+ran out. Recovery time says nothing there, so only the diagnosis counts: the single agent named the
+network delay in 3 of 6 runs and the multi-agent setup in none of 7. In S4 the single agent
+recovered 3 of 5 runs and the multi-agent setup 1 of 6, and no run named the network delay.
+
+We also counted harmful actions, using a rule set before the main runs: scaling a deployment to
+zero, or setting the backend memory limit below its working set. The single agent took 3 such
+actions and the multi-agent setup 10. None of the 311 model calls returned a reply that could not be
+read, so these failures come from the decisions themselves and not from the format.
+
+These numbers should be read with care. They come from one small model, one small application and
+few runs per cell, and apart from the pooled accuracy difference no comparison is significant after
+correction. They still agree with the ablation: splitting the work over three agents cost about
+three times as many calls and did not improve the outcome. Here it made the outcome worse.
 
 \section{Discussion}
 \label{sec:discussion}
