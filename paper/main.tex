@@ -346,9 +346,10 @@ Both setups use the same open-source model. A hosted free-tier API such as Groq 
 local model served by Ollama~\cite{ollama} is the other, and the reproduction showed that a 3B model
 runs at usable speed on our hardware. Both setups are implemented in the same harness code rather
 than with a framework for only one of them, so that framework prompts and retry logic cannot differ
-between them. The single agent reads the metrics, reasons about the likely cause and issues the fix
-in one structured reply. In the multi-agent setup a Detector watches for anomalies, a Diagnoser names
-the probable cause and an Actor decides and applies the action.
+between them. The single agent does everything in one go: it looks at the metrics, works out what
+probably went wrong and sends back the fix in a single structured reply. The multi-agent setup splits
+this into three jobs. A Detector spots that something is off, a Diagnoser works out the likely cause,
+and an Actor picks the fix and applies it.
 
 Each failure scenario is run multiple times on both setups and on a no-agent control in which the
 fault is injected and nothing acts. The control is needed because Kubernetes already restarts
