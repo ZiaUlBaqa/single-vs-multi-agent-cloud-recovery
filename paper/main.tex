@@ -43,10 +43,10 @@ are hardcoded, so its score does not depend on the model. We then ran a four-con
 TinyLlama 1.1B and Qwen2.5 3B in which every condition generates its own actions from the same
 context and is parsed in the same way. Splitting one set of instructions over three sequential calls
 did not change decision quality for either model (Qwen2.5: 0.755 vs.\ 0.749, $p=0.63$), while
-latency rose by a factor of 3.1 to 3.4 and token use by 3.3 to 3.8. The low single-agent score in
-the original study is largely an artefact of a strict output parser. Blind human ratings confirmed
-that the two structures produce output of equal quality, but for Qwen2.5 they did not correlate with
-decision quality ($\rho=-0.08$), which therefore cannot be used alone at that model size. These results shape the design
+latency rose by a factor of 3.1 to 3.4 and token use by 3.3 to 3.8. The single agent's poor score
+in the original study comes mostly from a parser that threw away answers in the wrong format. Two
+blind raters scored one call and three calls the same. For Qwen2.5, their scores did not track
+decision quality ($\rho=-0.08$), so the metric needs a human check at that size. These results shape the design
 of the Kubernetes study, which we specify in full: system design, fault scenarios, experimental
 protocol, statistical analysis plan and threats to validity.
 \end{abstract}
