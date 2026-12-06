@@ -351,11 +351,11 @@ probably went wrong and sends back the fix in a single structured reply. The mul
 this into three jobs. A Detector spots that something is off, a Diagnoser works out the likely cause,
 and an Actor picks the fix and applies it.
 
-Each failure scenario is run multiple times on both setups and on a no-agent control in which the
-fault is injected and nothing acts. The control is needed because Kubernetes already restarts
-crashed pods and Chaos Mesh faults end when their duration expires; without it, recovery could be
-credited to an agent that did nothing useful. Both agent setups are kept as similar as possible: same
-model, same environment, same failures, same observations and the same output fields.
+We run each failure scenario several times on both setups. We also run it with no agent at all: the
+fault goes in and nothing reacts. This control matters because Kubernetes restarts crashed pods by
+itself, and Chaos Mesh faults stop once their time runs out. Without it, an agent could get credit
+for a recovery it had nothing to do with. Apart from the agent structure, the two setups get the
+same model, environment, failures and observations, and they return the same output fields.
 
 The two primary metrics are recovery time and recovery accuracy. Recovery time is the time between
 a failure being injected and the system being confirmed back to a healthy state. Recovery accuracy
@@ -409,10 +409,10 @@ context, which is itself a difference between conditions (Section~\ref{sec:res-d
 agent receives the same observations and the same instructions combined in one prompt and returns
 the same fields.
 
-Table~\ref{tab:faults} lists the planned scenarios. A fault is only useful for this study if a
-correct action within the allowed action space can resolve it and the system does not recover on
-its own. We therefore inject S1 and S2 as misconfigurations through the deployment manifest, which
-persist until an agent acts, rather than as transient chaos experiments. S3 is injected with Chaos
+Table~\ref{tab:faults} lists the planned scenarios. For a fault to be useful here, two things must
+hold: one of the allowed actions has to be able to fix it, and the system must not fix itself. That
+is why S1 and S2 are injected as bad settings in the deployment manifest instead of short chaos
+experiments. A bad setting stays broken until an agent does something about it. S3 is injected with Chaos
 Mesh; because no allowed action removes an active network-delay experiment, S3 is scored on
 diagnosis only. Chaos engineering of this kind is an established way to study how systems behave
 under failure~\cite{basiri2016}. The accepted remediations are fixed before any run, so that scoring
@@ -471,10 +471,10 @@ produces all three outputs in one reply, so for it only $T_{\mathrm{det}}+T_{\ma
 T_{\mathrm{act}}$ as a whole and $T_{\mathrm{ver}}$ can be measured. A run that does not recover
 before the timeout is recorded as a failure with $T_{\mathrm{rec}}$ censored at the timeout.
 
-Recovery accuracy is scored against the ground truth on three levels: 1 for a fix that resolves the
-underlying cause and stays healthy for a fixed observation window after the health check passes,
-0.5 for a fix that restores health only within that window or addresses only one cause of a compound
-fault, and 0 for an incorrect or harmful fix. Detection and diagnosis accuracy are binary.
+Recovery accuracy is scored against the ground truth on a three-point scale. A fix gets 1 if it
+removes the real cause and the system stays healthy for a fixed observation window after the health
+check passes. It gets 0.5 if the system recovers but does not stay healthy for the whole window, or
+if only one cause of a compound fault is fixed. A wrong or harmful fix gets 0. Detection and diagnosis accuracy are binary.
 
 We plan 20 repetitions per scenario and setup, giving 240 runs (4 scenarios $\times$ 3 setups
 including the no-agent control $\times$ 20), with a per-run timeout of 300~s. With 20 runs per group a
@@ -485,15 +485,17 @@ revisited after a pilot.
 \label{sec:stats}
 
 The original study reports extreme test statistics that come from near-zero variance (gap G5 in
-Section~\ref{sec:discussion}). We therefore fix the analysis in advance.
+Section~\ref{sec:discussion}). To avoid the same problem, we decide on the analysis before collecting any data.
 
-For each scenario and setup we report the mean, median and standard deviation of
-$T_{\mathrm{rec}}$, the mean recovery accuracy and the share of fully correct fixes. Percentile
-bootstrap intervals~\cite{efron1979} are given for means and for differences between setups.
+For every scenario and setup we report the mean, median and standard deviation of
+$T_{\mathrm{rec}}$. We also report the mean recovery accuracy and how many fixes were fully correct.
+Means, and the differences between setups, come with percentile bootstrap
+intervals~\cite{efron1979}.
 
-Recovery time is compared with Kaplan--Meier curves~\cite{kaplan1958} and a log-rank test, which
-handle runs censored at the timeout, and with the Mann--Whitney $U$ test~\cite{mann1947} on
-uncensored runs. The three-level accuracy score has many ties, so setups are compared on it with
+Some runs will hit the timeout, so their true recovery time is unknown. Kaplan--Meier
+curves~\cite{kaplan1958} and a log-rank test can handle such runs, and we use them to compare
+recovery times. For the runs that did recover, we also apply the Mann--Whitney $U$
+test~\cite{mann1947}. The three-level accuracy score has many ties, so setups are compared on it with
 Fisher's exact test on the counts per level. Holm correction~\cite{holm1979} is applied across
 scenarios, and Cliff's $\delta$~\cite{cliff1993} is reported next to every rank test. Results are
 interpreted by effect size and interval width rather than by $p$-value alone.
@@ -562,54 +564,57 @@ The study uses a single synthetic scenario: an authentication service regression
 its baseline. The ground truth is ``rollback auth-service deployment to v2.3.0; verify database
 connection pool''. Each condition runs 116 trials on identical input.
 
-T2U (time to usable understanding) is the time from trial start to the first complete response. C1
-is drawn from a normal distribution with mean 120~s and standard deviation 6.5~s. Decision Quality is
+T2U (time to usable understanding) is the time from the start of a trial to the first complete
+response. C1 involves no model at all: its T2U is a random draw from a normal distribution with a
+mean of 120~s and a standard deviation of 6.5~s. Decision Quality is
 \begin{equation}
 \mathrm{DQ} = 0.40\,V + 0.30\,S + 0.30\,R ,
 \end{equation}
-where $V$ is the fraction of valid actions, $S$ a keyword score for concrete identifiers (levels 1.0,
-0.67, 0.33, 0) and $R$ the token overlap of each action with the ground-truth sentence (levels 1.0,
-0.75, 0.5, 0.25, 0). A trial is \emph{actionable} if $\mathrm{DQ}>0.5$. The original study used
-TinyLlama 1.1B~\cite{zhang2024tinyllama} in 4-bit form on Ollama 0.1.32, temperature 0.7 with seed
-42, 116 trials per condition and a rate limit of 10 requests per minute, and analysed the results
-with a one-way ANOVA, pairwise $t$-tests with Bonferroni correction and Cohen's $d$.
+where $V$ is the share of valid actions and $S$ is a keyword score for concrete identifiers (1.0,
+0.67, 0.33 or 0). $R$ measures how many tokens each action shares with the ground-truth sentence
+(1.0, 0.75, 0.5, 0.25 or 0). A trial counts as \emph{actionable} when $\mathrm{DQ}>0.5$. The
+original study ran TinyLlama 1.1B~\cite{zhang2024tinyllama}, quantised to 4 bits, on Ollama 0.1.32
+with temperature 0.7 and seed 42. Each condition had 116 trials, requests were capped at 10 per
+minute, and the analysis used a one-way ANOVA, pairwise $t$-tests with Bonferroni correction and
+Cohen's $d$.
 
-All runs used one machine: AMD Ryzen~7 5825U (8 cores, 16 threads), 16~GB RAM of which 8~GB was
-allocated to Docker, no GPU, Windows~11 Pro with Docker Desktop (WSL2 backend), Docker 29.1.3 and
-Compose 2.40.3. The upstream pipeline ran unchanged on its pinned Ollama 0.1.32 image with
-\texttt{tinyllama:latest} (637~MB). Analysis used Python 3.13.5, NumPy 2.2.6 and SciPy 1.15.3. The
-pre-run draft assumed an older 4-core laptop with 8~GB RAM; the machine actually used is faster, which
-affects latency but not DQ.
+Everything ran on a single laptop with an AMD Ryzen~7 5825U (8 cores, 16 threads) and 16~GB of RAM,
+8~GB of which went to Docker, and no GPU. The software was Windows~11 Pro with Docker Desktop
+on the WSL2 backend, Docker 29.1.3 and Compose 2.40.3. We ran the upstream pipeline without changes
+on its pinned Ollama 0.1.32 image with \texttt{tinyllama:latest} (637~MB). For the analysis we used
+Python 3.13.5, NumPy 2.2.6 and SciPy 1.15.3. Our pre-run draft had planned for an older 4-core
+laptop with 8~GB of RAM. The newer machine changes latency, but it has no effect on DQ.
 
-To separate decomposition from the other differences between C2 and C3, we re-implemented four
-conditions in a single runner that calls Ollama directly. A0 uses the upstream C2 prompt and parser,
-including its default actions, and replicates C2. A1 keeps the C2 prompt but uses a common parser
-without defaults, which isolates the effect of the parser. A2 is one call that carries diagnosis,
-remediation and risk instructions, so A1 against A2 isolates prompt content. A3 splits the A2
-instructions over three sequential calls (diagnose, plan, assess risk), so A2 against A3 isolates
-decomposition. Every condition
-receives the full incident context and uses the same model, temperature (0.7) and output limit
-(512 tokens). Trial $i$ uses seed $42+i$ in every condition, and the order of conditions within a
-trial is shuffled. A0 and A1 share prompt and seed, and their raw outputs were identical in all 116
-TinyLlama trials, which confirms that generation is repeatable. Raw output is stored with every trial.
-All conditions except A0 use one common parser. It accepts bulleted or numbered actions, merges a
-top-level bullet with the indented lines under it, and discards lines that restate the incident
-telemetry or copy the prompt's placeholders. Each trial is scored with the unchanged upstream DQ
-scorer. The published C3 serves as the reference multi-agent condition.
+C2 and C3 differ in more than the number of agents. To pull these differences apart, we wrote one
+runner that calls Ollama directly and used it for four conditions. A0 is a copy of C2, with the same
+prompt, parser and default actions. A1 keeps that prompt but swaps in a common parser with no
+defaults, so A0 against A1 shows what the parser does. A2 is a single call that asks for diagnosis,
+remediation and risk together, so A1 against A2 shows the effect of prompt content. A3 sends the A2
+instructions as three calls in a row (diagnose, plan, assess risk), and A2 against A3 shows the
+effect of decomposition. All four conditions see the full incident context, and all use the same
+model, a temperature of 0.7 and a 512-token output limit. Trial $i$ uses seed $42+i$ in every
+condition, and the order of the conditions inside each trial is shuffled. A0 and A1 share both
+prompt and seed. Their raw outputs matched in all 116 TinyLlama trials, so generation is repeatable.
+Apart from A0, every condition goes through the same parser.
+It takes bulleted or numbered actions and joins a top-level bullet with the indented lines beneath
+it. It drops lines that only repeat the incident telemetry or copy the placeholders from the prompt.
+Scoring uses the upstream DQ scorer without changes, and the published C3 is kept as the reference
+multi-agent condition.
 
 We ran 116 trials per condition with two models: TinyLlama 1.1B on the upstream Ollama 0.1.32, and
 Qwen2.5 3B Instruct~\cite{qwen2025} (Q4\_K\_M GGUF from the official release, SHA-256 verified) on
 Ollama 0.5.7. The two runs took 2~h~3~min and 3~h~19~min, with no failed model calls.
 
-Several practical problems arose. The model must be pulled into the Ollama container before any
-trial, as the README warns, or every call falls back; we did this before the first test. The pipeline
-stores no raw output and silently replaces C2 parse failures with default actions, so our ablation
-runner stores the raw output of every call. The README's manual \texttt{docker cp} scoring step was
-not needed, because we rescored on the host with the unchanged scorer. Pulling
-\texttt{qwen2.5:3b} inside Docker failed repeatedly with TLS handshake timeouts, which is why we
-imported the official GGUF release. Ollama 0.5.7 did not take a chat template from the GGUF
-metadata, so we set the ChatML template explicitly; otherwise Qwen2.5 would have received
-unformatted prompts. Finally, the common parser was revised twice (Section~\ref{sec:res-metric}).
+We ran into a few practical problems. As the README warns, the model has to be pulled into the
+Ollama container before any trial. If it is not, every call falls back, so we did this before the
+first test. The pipeline does not keep raw output, and when C2 fails to parse it quietly swaps in
+default actions. Our ablation runner therefore saves the raw output of every call. We skipped the
+README's manual \texttt{docker cp} scoring step because we rescored on the host with the same
+scorer. Pulling \texttt{qwen2.5:3b} inside Docker kept failing with TLS handshake timeouts, so we
+imported the official GGUF release instead. Ollama 0.5.7 also ignored the chat template stored in
+the GGUF file. Left alone, Qwen2.5 would have received raw, unformatted prompts, so we set the
+ChatML template by hand. Finally, the common parser was revised twice
+(Section~\ref{sec:res-metric}).
 
 \section{Results}
 \label{sec:results}
@@ -645,60 +650,63 @@ Published C3 & -- & -- & 0.692 [0.692, 0.692] & 0.000 & 116/116 & 7.1 [6.8, 7.4]
 \subsection{Reproduction of MyAntFarm.ai}
 \label{sec:res-repro}
 
-Table~\ref{tab:repro} compares the original values, our pre-run predictions and the measured values
-from a full run of 348 trials. No trial used the evaluator's fallback path.
+Table~\ref{tab:repro} sets the original values next to our pre-run predictions and the values from
+our full run of 348 trials. The evaluator's fallback path was never used.
 
-The decision-quality results reproduce. Our latency predictions were wrong in both directions: we
-expected slower inference on weaker hardware, but the machine used was faster than planned, and we
-over-estimated the total run time because we assumed the rate limit applied to every LLM call rather
-than to every trial request. C3 is 1.5~s faster than C2 (95\% CI 1.0 to 1.9~s, Cliff's
-$\delta=-0.47$), which supports the paper's claim of similar latency, but for a reason the paper does
-not describe.
+The decision-quality numbers match the paper. Our latency predictions missed in both directions. We
+had expected slower inference on weak hardware, but the machine we actually used was faster than
+planned. We also guessed too long a total run time, because we thought the rate limit applied to
+each LLM call when it actually applies to each trial request. C3 is 1.5~s faster than C2 (95\% CI
+1.0 to 1.9~s, Cliff's $\delta=-0.47$). This backs the paper's claim of similar latency, but for a reason
+the paper never gives.
 
 \subsection{Discrepancies in the Original Materials}
 \label{sec:res-disc}
 
-We compared the paper with the repository README before running anything, and re-checked each point
-after the run. The arithmetic of the reported scores holds: $0.40+0.30\times0.007+0.30\times0.003
-=0.403$ for C2 and $0.40+0.30\times0.557+0.30\times0.417=0.692$ for C3. The other six checks reveal
-discrepancies.
+Before running anything, we read the paper side by side with the repository README, and we checked
+each point again after the run. The arithmetic is correct:
+$0.40+0.30\times0.007+0.30\times0.003=0.403$ for C2 and $0.40+0.30\times0.557+0.30\times0.417=0.692$
+for C3. The other six checks turned up problems.
 
-The number of actionable C2 trials is 2 of 115 in the paper, 1 of 116 in the README sample output
-and 0 of 116 in our run, and the standard deviation of the C2 DQ is 0.023, 0.033 and 0.000
-respectively. The paper removes one C2 outlier, leaving 115 trials, but reports $t(230)$ and
-$F(2,345)$, which imply that no trial was removed. The runtime claims also differ slightly: the
-paper states 25--30~min and the README 30--40~min. Before the run we argued that the rate limit
-alone required about 46~min; this was our error, since the limiter applies once per trial request,
-and our full run took 30.7~min, consistent with both sources.
+The paper counts 2 actionable C2 trials out of 115. The README sample output shows 1 out of 116, and
+our run gave 0 out of 116. The standard deviation of the C2 DQ is just as inconsistent: 0.023 in the
+paper, 0.033 in the README and 0.000 in our run. The paper says it dropped one C2 outlier, leaving
+115 trials, yet it reports $t(230)$ and $F(2,345)$. Those degrees of freedom only work if nothing
+was dropped. The run times disagree a little too, with 25--30~min in the paper and 30--40~min in the
+README. Before the run we had argued that the rate limit alone would take about 46~min. That was our
+mistake, since the limit is applied once per trial request. Our full run took 30.7~min, which fits
+both sources.
 
-The README calls the pipeline fully deterministic, although temperature is 0.7 and no seed is
-passed to the model. C1 is deterministic because it is drawn from a seeded generator, and C3
-because its actions are fixed in code, as shown below. Finally, the README marks the Phase~2 items
-as complete while the paper calls them planned, and no Phase~2 results are provided.
+The README says the pipeline is fully deterministic. Temperature is 0.7, though, and no seed reaches
+the model. C1 is deterministic only because it comes from a seeded random generator, and C3 only
+because its actions are written into the code, as shown below. Last, the README lists the Phase~2
+items as done, the paper calls them planned, and no Phase~2 results exist.
 
-Reading the services at commit \texttt{97ba490} showed the following.
+Reading the service code at commit \texttt{97ba490} turned up the following.
 \begin{enumerate}
-\item \textbf{The C3 actions are hardcoded.} The multi-agent service returns the fixed list
-``Rollback auth-service deployment to v2.3.0'', ``Verify database connection pool configuration''
-and ``Monitor error rates for 5 minutes''. The LLM outputs (diagnosis and risk) are included in the
-brief but are never scored. Scoring this list with the published scorer gives $S=0.557$, $R=0.417$
-and $\mathrm{DQ}=0.692$ without any model call, which explains the zero variance and the 116 of 116
-actionable trials.
-\item \textbf{The C3 implementation differs from its description.} The paper describes three
-sequential agents; the code makes two parallel calls (diagnosis and business impact) with no
-remediation planner, and passes each only the first 200 characters of the incident context.
-\item \textbf{The information asymmetry runs the other way.} The incident context contains
-``Previous stable version: v2.3.0'' and C2 receives all of it. The 200-character cut ends at
-``Current deployment: v2.4.0'', so the C3 calls never see the previous version, the database
-utilisation or the latency figures.
-\item \textbf{The C2 parser is strict.} C2 actions are accepted only as lines beginning with
-``\texttt{-}'' or ``\texttt{*}'' after an ``ACTIONS:'' label. Otherwise the service substitutes two
-default actions that score exactly 0.400. TinyLlama mostly answers with numbered or unlabelled lists.
-\item \textbf{Fallbacks substitute timings.} If a service fails after all retries, the evaluator
-records a T2U drawn from $\mathcal{N}(79,5^2)$ (C2) or $\mathcal{N}(50,3.5^2)$ (C3) with
-hand-written actions. This did not happen in our run, but any reuse of the pipeline should count
-fallback trials.
-\item \textbf{Raw model output is not stored}, so failed parses cannot be inspected after a run.
+\item \textbf{The C3 actions are hardcoded.} Whatever the model says, the multi-agent service
+returns the same three actions: ``Rollback auth-service deployment to v2.3.0'', ``Verify database
+connection pool configuration'' and ``Monitor error rates for 5 minutes''. The LLM's diagnosis and
+risk text go into the brief, but they are never scored. Scoring this fixed list with the published
+scorer gives $S=0.557$, $R=0.417$ and $\mathrm{DQ}=0.692$ without calling a model at all. This is
+why C3 has zero variance and is actionable in all 116 trials.
+\item \textbf{The C3 code does not match the paper.} The paper describes three agents working one
+after another. The code makes two calls at the same time, one for diagnosis and one for business
+impact. There is no remediation planner, and each call sees only the first 200 characters of the
+incident context.
+\item \textbf{The information gap runs the other way.} The incident context includes ``Previous
+stable version: v2.3.0'', and C2 gets all of it. The 200-character cut stops at ``Current
+deployment: v2.4.0''. The C3 calls therefore never see the previous version, the database load or
+the latency numbers.
+\item \textbf{The C2 parser is strict.} It only accepts actions written as lines that start with
+``\texttt{-}'' or ``\texttt{*}'' under an ``ACTIONS:'' label. Anything else is replaced with two
+default actions worth exactly 0.400. TinyLlama usually writes numbered or unlabelled lists, so most
+of its answers are thrown away.
+\item \textbf{Failed calls get made-up timings.} When a service still fails after all retries, the
+evaluator writes in a T2U drawn from $\mathcal{N}(79,5^2)$ for C2 or $\mathcal{N}(50,3.5^2)$ for C3,
+along with hand-written actions. This never happened in our run, but anyone reusing the pipeline
+should count these fallback trials.
+\item \textbf{Raw model output is not saved}, so a failed parse cannot be looked at after the run.
 \end{enumerate}
 
 \subsection{Effect of Decomposition}
@@ -740,20 +748,21 @@ Qwen2.5 & A1 vs.\ A2 & $+9.8$ [9.0, 10.6] & 0.97 & $<10^{-36}$ \\
 parser raises DQ to 0.548 and the actionable share from 2\% to 75\%. With Qwen2.5, which follows the
 requested format, the upstream defaults never trigger and A0 and A1 differ by only 0.010.
 
-\textbf{Decomposition does not improve decision quality.} When the multi-agent pipeline generates its
-own actions, it scores no higher than one call carrying the same instructions, for either model, and
-the point estimates favour the single call. It is 3.1 times slower with TinyLlama and 3.4 times
-slower with Qwen2.5, and uses 3.3 and 3.8 times the tokens. With TinyLlama, A3 is also less
-consistent (SD 0.236 vs.\ 0.139) and fails to produce parseable actions more often (18 vs.\ 4 of
-116 trials), consistent with errors compounding across hand-offs.
+\textbf{Decomposition does not improve decision quality.} Once the multi-agent pipeline has to
+produce its own actions, it does no better than a single call with the same instructions. This holds
+for both models, and the point estimates actually lean towards the single call. The pipeline is also
+3.1 times slower with TinyLlama and 3.4 times slower with Qwen2.5, and it uses 3.3 and 3.8 times as
+many tokens. With TinyLlama, A3 is less consistent as well (SD 0.236 against 0.139). It also fails
+to give parseable actions more often (18 trials against 4, out of 116), which fits the idea that
+mistakes pile up at each hand-off.
 
-\textbf{Prompt content matters more than structure.} With Qwen2.5, asking for diagnosis and risk in
-the same prompt raised DQ by 0.027 (A1 vs.\ A2), a small but significant effect, at the cost of
-longer answers.
+\textbf{Prompt content matters more than structure.} With Qwen2.5, adding diagnosis and risk to the
+same prompt raised DQ by 0.027 (A1 vs.\ A2). The effect is small but significant, and the answers
+get longer.
 
-\textbf{The published multi-agent score is not a ceiling.} Every Qwen2.5 condition, including the
-single call with the upstream prompt and parser, scores above the 0.692 that C3 obtains from
-hardcoded actions.
+\textbf{The published multi-agent score is not a ceiling.} All four Qwen2.5 conditions score above
+0.692, the value C3 gets from its hardcoded actions. That includes the single call with the upstream
+prompt and parser.
 
 \subsection{Validity of the Decision-Quality Metric}
 \label{sec:res-metric}
@@ -763,7 +772,7 @@ Two analyses test whether DQ can carry conclusions about architecture: its sensi
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  width=1.04\columnwidth, height=7.2cm,
+  width=1.04\columnwidth, height=6.0cm,
   xmode=log, log basis x=10,
   xmin=6, xmax=100, ymin=0.35, ymax=0.82,
   xtick={8,10,20,40,80}, xticklabels={8,10,20,40,80},
@@ -801,21 +810,22 @@ Two analyses test whether DQ can carry conclusions about architecture: its sensi
 \addlegendentry{Published C3}
 \end{axis}
 \end{tikzpicture}
-\caption{Decision quality against latency. Error bars are 95\% bootstrap intervals for the mean.
-A0 and A1 have the same latency because they share model output.}
+\caption{Decision quality against latency. Error bars show 95\% bootstrap intervals for the mean. A0
+and A1 sit at the same latency because they come from the same model output.}
 \label{fig:tradeoff}
 \end{figure}
 
-The first analysis concerns parsing. Two revisions of the common parser were made after inspecting raw output, and both were applied to
-the stored text rather than by re-running models. The first version accepted restated telemetry
-(``Current deployment: v2.4.0'') and copied placeholders (``[action 1]'') as actions; the first
-contains ``v2.'' and earns full specificity, which inflated TinyLlama's A1 to 0.547 with 74
-actionable trials. The second issue concerned Qwen2.5, which often writes each action as a bold
-heading followed by indented ``Action:'' and ``Command:'' lines. Treating each line as a separate
-action and keeping the first three cut later actions in 51 of 116 A3 trials and produced an apparent
-A3 deficit of $-0.032$ [$-0.050$, $-0.014$] ($p=0.013$). Merging sub-points into their heading
-removed it ($-0.007$, $p=0.63$). That a parsing rule can create or remove a significant result is
-direct evidence that DQ alone is too fragile to support claims about agent architecture.
+The first analysis looks at parsing. After reading the raw output we changed the common parser
+twice, and both times we re-parsed the saved text instead of running the models again. The first
+version treated restated telemetry (``Current deployment: v2.4.0'') and copied placeholders
+(``[action 1]'') as actions. The telemetry line contains ``v2.'', so it earned full specificity, and
+TinyLlama's A1 rose to 0.547 with 74 actionable trials. The second problem came from Qwen2.5, which
+often writes each action as a bold heading with indented ``Action:'' and ``Command:'' lines below
+it. When we counted every line as its own action and kept only the first three, later actions were
+lost in 51 of 116 A3 trials. This created a false A3 deficit of $-0.032$ [$-0.050$, $-0.014$]
+($p=0.013$). Once sub-points were merged into their heading, the deficit went away ($-0.007$,
+$p=0.63$). If one parsing rule can make a significant result appear or disappear, DQ on its own is
+too fragile to back claims about agent architecture.
 
 The second analysis compares DQ with human judgement. Because DQ rewards keywords and length, we drew a stratified random sample of 21 outputs per model
 (seven each from A1, A2 and A3) and had both authors rate each extracted action list independently
@@ -860,18 +870,17 @@ or off target, which makes the distinction between scores of 0 and 1 hard to app
 For TinyLlama, DQ and the human score agree well (Spearman $\rho=0.85$, $p<0.001$). At this model
 size the main difference between outputs is whether they contain relevant content at all, and DQ
 captures that. For Qwen2.5 the correlation disappears ($\rho=-0.08$, $p=0.72$). Every Qwen2.5 list
-is actionable under DQ, and the metric does not rank them as the raters do. The raters scored A2 and
-A3 far above A1 (1.82 vs.\ 0.82; Mann--Whitney $p=0.003$ for A1 vs.\ A2, seven lists each), mainly
-because A1 lists rarely named both the rollback and the connection pool, while DQ separated the same
-conditions by 0.026. A2 and A3 received the same mean human score ($p=0.94$), which agrees with the
-DQ result that splitting the instructions over three calls gives no gain in quality.
+is actionable under DQ, and the metric does not rank them as the raters do. The raters put A2 and A3 well ahead of A1 (1.82 against 0.82; Mann--Whitney $p=0.003$ for A1 vs.\
+A2, seven lists each). The main reason was that A1 lists seldom mentioned both the rollback and the
+connection pool. DQ, by contrast, separated these conditions by only 0.026. A2 and A3 got the same
+mean human score ($p=0.94$). This matches the DQ result: spreading the instructions over three calls
+does not improve quality.
 
-The harmful flag was not reliable. The raters flagged 8 TinyLlama lists and 13 Qwen2.5 lists between
-them but agreed on only one ($\kappa=-0.22$ for both models), so we draw no conclusion about safety
-from it. The planned study will define harmful actions as a closed list in advance (for example,
-deleting data, scaling to zero, or restarting unrelated services) rather than leaving the judgement
-to the rater. With seven lists per cell and a single scenario, these results are a check on the
-metric, not an independent comparison of the conditions.
+The harmful flag did not work. Between them, the raters flagged 8 TinyLlama lists and 13 Qwen2.5
+lists, but they agreed on just one ($\kappa=-0.22$ for both models). We therefore draw no conclusion
+about safety from it. The planned study will fix harmful actions in advance as a closed list, such
+as deleting data, scaling to zero or restarting unrelated services. With only seven lists per cell and one scenario, these ratings check
+the metric rather than compare the conditions.
 
 \section{Discussion}
 \label{sec:discussion}
@@ -895,13 +904,13 @@ Before the run we listed five candidate weaknesses of the original study. Each i
 revised or rejected.
 
 \textbf{G1. The comparison is confounded} --- \emph{confirmed, with a revised mechanism.} We expected
-C3 to have an information advantage because only its risk agent was described as seeing v2.3.0. The
-code shows the opposite: C2 receives the full context and C3 a truncated one. The confound that
-matters is that C3's actions do not come from the model at all. C2 and C3 also differ in the number
-of calls and in how output is parsed.
+C3 to have an information advantage because only its risk agent was described as seeing v2.3.0. The code shows the reverse. C2 gets the full context and C3 gets a cut-down version. The confound
+that really matters, though, is that C3's actions are not produced by the model at all. C2 and C3
+also differ in the number of calls and in parsing.
 
-\textbf{G2. The metric is easy to satisfy} --- \emph{confirmed.} Validity is 1.0 for every
-non-empty action list, so 40\% of DQ is constant, and a trial is actionable once $S+R>0.33$.
+\textbf{G2. The metric is easy to pass} --- \emph{confirmed.} Any non-empty action list gets a
+validity of 1.0, so 40\% of DQ never changes. A trial then needs only $S+R>0.33$ to count as
+actionable.
 Section~\ref{sec:res-metric} shows that parsing choices alone move DQ by up to 0.14 and can create a
 significant difference between conditions. The paper's headline 80-fold and 140-fold improvements
 are ratios against C2 means of 0.007 and 0.003; in our run both are zero.
@@ -921,24 +930,26 @@ scenarios are needed, as specified in Section~\ref{sec:stats}.
 
 Four threats to validity apply to both the ablation and the planned study.
 
-\textbf{Internal validity.} Agent behaviour depends on prompt wording, and a better-tuned prompt for
-one setup could produce a difference that is not due to architecture. In the ablation, A2 and A3 use
+\textbf{Internal validity.} How an agent behaves depends on how its prompt is worded. If one setup got a better-tuned prompt, it
+could win for reasons that have nothing to do with architecture. In the ablation, A2 and A3 use
 the same instruction text; in the Kubernetes study both prompts are written from the same text and
 frozen before any run. Output parsing is a second source of bias, as Section~\ref{sec:res-metric} shows;
 one parser is used for all conditions and raw output is kept so that parsing can be audited.
 
-\textbf{Construct validity.} DQ is a keyword and token-overlap score against one reference sentence
-and rewards longer actions. Recovery time and recovery accuracy in the planned study are also
-proxies: a health check can pass while a latent problem remains. We mitigate this with human ratings,
-a ground truth fixed in advance, a post-recovery observation window and a read-through of failed runs.
+\textbf{Construct validity.} DQ only counts keywords and token overlap with a single reference
+sentence, and longer actions score higher. Recovery time and recovery accuracy in the planned study
+are stand-ins too, because the health check can pass while a hidden problem is still there. To
+reduce this risk we use human ratings, a ground truth fixed in advance, an observation window after
+recovery and a manual read of every failed run.
 
-\textbf{External validity.} The ablation uses one synthetic scenario and two small models served
-locally on one CPU machine. Larger models, other scenarios and closed-loop operation may behave
-differently. Latency figures depend on hardware and on parallel versus sequential execution.
+\textbf{External validity.} The ablation covers one synthetic scenario and two small models running
+locally on a single machine without a GPU. Bigger models, other scenarios or a closed loop could
+give different results. Latency also depends on the hardware and on whether calls run in parallel or
+one after another.
 
-\textbf{Conclusion validity.} The ablation has 116 trials per condition, enough to detect a DQ
-difference of a few hundredths. The planned Kubernetes study has fewer runs, so we report intervals
-and effect sizes and state clearly when a result is inconclusive.
+\textbf{Conclusion validity.} With 116 trials per condition, the ablation can pick up DQ differences
+of a few hundredths. The Kubernetes study will have fewer runs, so we report intervals and
+effect sizes and say plainly when a result is inconclusive.
 
 Beyond these threats, the reproduction covers one scenario, two small models and decision support
 only. The Kubernetes study is limited to four fault types, one model family, a small cluster and a
@@ -961,8 +972,8 @@ single-agent parser rather than from decomposition. In a controlled ablation wit
 sequential calls matched one call carrying the same instructions in decision quality while taking
 three to four times as long. Blind human ratings agreed that the two structures produce output of
 equal quality. However, decision quality is sensitive to parsing, and for the stronger model it did
-not track human judgement, so claims about architecture need human checks. These findings set the controls for the planned closed-loop
-comparison on Kubernetes, with recovery time and recovery accuracy as the two metrics.
+not track human judgement, so claims about architecture need human checks. We used these lessons to design the closed-loop comparison on Kubernetes, which will judge both
+setups on recovery time and recovery accuracy.
 
 \begin{thebibliography}{99}
 
