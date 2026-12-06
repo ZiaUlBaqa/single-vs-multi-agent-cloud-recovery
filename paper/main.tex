@@ -70,18 +70,18 @@ and the deployment history to decide which of these is needed, and every minute 
 minute of degraded service~\cite{beyer2016}. Large language models (LLMs) can now do part of this
 reading: they have been used to summarise incidents, propose root causes and suggest
 repairs~\cite{chen2024rca,zhang2025survey}. The open question is no longer whether an LLM can help,
-but how a recovery system built around one should be organised.
+but how an autonomous recovery system should be organised.
 
 A basic design decision comes up as soon as one tries to build such a system: should one AI agent be
 responsible for the whole job (watching the system, figuring out what broke, and fixing it), or
 should the job be split between several smaller agents that each specialise in one part of it,
-similar to how a hospital has a triage nurse, a doctor who diagnoses, and a surgeon who treats?
-Builders of AIOps tools already make this choice, but largely on intuition rather than controlled
+similar to how a hospital has a triage nurse, a doctor who diagnoses, and a surgeon who treats.
+Builders of AIOps tools already make this choice, but largely on intuition rather than
 evidence.
 
 The choice is not only a matter of accuracy. Every extra agent adds at least one more model call, so
-a multi-agent pipeline uses more tokens, waits longer for answers and reaches provider rate limits
-sooner. During an outage these costs matter: a recovery system that takes three times as long to
+a multi-agent pipeline uses more tokens, waits longer for answers and reaches token limits
+sooner. During an outage these costs matter a lot. A recovery system that takes three times as long to
 decide may leave a service degraded for minutes longer, and one that is billed per token becomes
 expensive when it runs on every alert. On the other hand, a single agent that is asked to detect,
 diagnose and repair in one pass may lose track of the problem or skip a step, and a narrower role
@@ -93,8 +93,8 @@ context, use different prompts or have their output read by different parsers, a
 the results may come from those choices rather than from the number of agents. A recovery system can
 also appear to succeed when the platform heals itself, for example when Kubernetes restarts a crashed
 pod. A fair study therefore needs the same model, observations, instructions and scoring for both
-designs, and a control in which no agent acts. Recovery must also be judged on two measures at once:
-a design that applies the right fix only after a long delay, or one that acts quickly but applies
+designs, and a control in which no agent acts. Recovery must also be judged on two measures at once.
+A design that applies the right fix only after a long delay, or one that acts quickly but applies
 the wrong fix, does not solve the operator's problem. The comparison proposed here therefore records
 both how long recovery takes and whether the applied fix was correct, for every run of every design.
 None of the studies we reviewed meets all of these conditions, and this is the gap that the
@@ -108,13 +108,13 @@ recommendation in every trial while a single LLM call almost never does. We want
 whether that result holds before building on it.
 
 We therefore reproduced MyAntFarm.ai from its public code, with predictions written down before
-the run, and read the code to explain the results. We then ran a controlled ablation on two open
-models in which the single-agent and multi-agent conditions get the same context and instructions
+the run, and read the code to understand the results. We then ran a controlled experiment on two open
+models in which the single-agent and multi-agent setups get the same context and instructions
 and differ only in how the instructions are split across calls, and checked the scoring metric
 against blind human ratings. The original advantage does not come from decomposition, and these
 findings set the controls for the Kubernetes study we propose (Fig.~\ref{fig:overview}).
 
-This paper makes five contributions. First, it presents a controlled design for comparing single-
+This paper makes five contributions. First, it presents a controlled design for comparing single
 and multi-agent recovery on Kubernetes (Sections~\ref{sec:method}--\ref{sec:stats}). Second, it
 reports a full reproduction of MyAntFarm.ai, checked against predictions recorded before the run
 (Section~\ref{sec:res-repro}). Third, it checks the original paper against its README and code and
