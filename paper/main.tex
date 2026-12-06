@@ -507,6 +507,33 @@ correct diagnosis with a wrong action, or a malformed hand-off between agents.
 Predictions in this section and the next were recorded on 10~October~2026, before any code was
 run. The reproduction and ablation runs took place on 27--28~November~2026.
 
+\begin{table*}[t]
+\caption{Original values, pre-run predictions and reproduced values (116 trials per condition).}
+\label{tab:repro}
+\centering
+\small
+\begin{tabular}{@{}llllP{6.2cm}@{}}
+\toprule
+Metric & Original & Predicted & Reproduced & Comment \\
+\midrule
+C1 mean T2U (s) & 120.39 & 120.4 & 120.39 & Identical: simulated with a seeded generator \\
+C1 SD T2U (s) & 5.92 & 6.0 & 5.92 & Identical \\
+C2 mean DQ & 0.403 & 0.403 & 0.400 & 115 of 116 trials returned the parser's default actions \\
+C2 SD DQ & 0.023 & 0.030 & 0.000 & \\
+C2 actionable trials & 2 of 115 & 1 of 116 & 0 of 116 & \\
+C2 mean $S$ / $R$ & 0.007 / 0.003 & -- & 0.000 / 0.000 & \\
+C3 mean DQ & 0.692 & 0.692 & 0.692 & Fixed by hardcoded actions (Section~\ref{sec:res-disc}) \\
+C3 SD DQ & 0.000 & 0.000 & 0.000 & \\
+C3 mean $S$ / $R$ & 0.557 / 0.417 & -- & 0.557 / 0.417 & \\
+C3 actionable trials & 116 of 116 & 116 of 116 & 116 of 116 & \\
+C2 mean T2U (s) & 41.61 & 60 & 8.55 (SD 2.08) & Faster CPU than the original 16~GB machine \\
+C3 mean T2U (s) & 40.31 & 62 & 7.10 (SD 1.48) & C3's two calls run in parallel on truncated input \\
+Full-run wall-clock & 25--30 min & 2.5 h & 30.7 min & Set mainly by the rate limiter \\
+Longest trial (s) & 4009 (C2) & -- & 17.1 (C3) & No hangs \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 We reproduce \emph{Multi-Agent LLM Orchestration Achieves Deterministic, High-Quality Decision
 Support for Incident Response} by P.~Drammeh~\cite{drammeh2025}, an arXiv preprint (cs.AI,
 arXiv:2511.15755; v1 November 2025, v2 January 2026) that has not been peer reviewed. The code is at
@@ -581,33 +608,6 @@ not needed, because we rescored on the host with the unchanged scorer. Pulling
 imported the official GGUF release. Ollama 0.5.7 did not take a chat template from the GGUF
 metadata, so we set the ChatML template explicitly; otherwise Qwen2.5 would have received
 unformatted prompts. Finally, the common parser was revised twice (Section~\ref{sec:res-metric}).
-
-\begin{table*}[t]
-\caption{Original values, pre-run predictions and reproduced values (116 trials per condition).}
-\label{tab:repro}
-\centering
-\small
-\begin{tabular}{@{}llllP{6.2cm}@{}}
-\toprule
-Metric & Original & Predicted & Reproduced & Comment \\
-\midrule
-C1 mean T2U (s) & 120.39 & 120.4 & 120.39 & Identical: simulated with a seeded generator \\
-C1 SD T2U (s) & 5.92 & 6.0 & 5.92 & Identical \\
-C2 mean DQ & 0.403 & 0.403 & 0.400 & 115 of 116 trials returned the parser's default actions \\
-C2 SD DQ & 0.023 & 0.030 & 0.000 & \\
-C2 actionable trials & 2 of 115 & 1 of 116 & 0 of 116 & \\
-C2 mean $S$ / $R$ & 0.007 / 0.003 & -- & 0.000 / 0.000 & \\
-C3 mean DQ & 0.692 & 0.692 & 0.692 & Fixed by hardcoded actions (Section~\ref{sec:res-disc}) \\
-C3 SD DQ & 0.000 & 0.000 & 0.000 & \\
-C3 mean $S$ / $R$ & 0.557 / 0.417 & -- & 0.557 / 0.417 & \\
-C3 actionable trials & 116 of 116 & 116 of 116 & 116 of 116 & \\
-C2 mean T2U (s) & 41.61 & 60 & 8.55 (SD 2.08) & Faster CPU than the original 16~GB machine \\
-C3 mean T2U (s) & 40.31 & 62 & 7.10 (SD 1.48) & C3's two calls run in parallel on truncated input \\
-Full-run wall-clock & 25--30 min & 2.5 h & 30.7 min & Set mainly by the rate limiter \\
-Longest trial (s) & 4009 (C2) & -- & 17.1 (C3) & No hangs \\
-\bottomrule
-\end{tabular}
-\end{table*}
 
 \section{Results}
 \label{sec:results}
