@@ -1,0 +1,15 @@
+alertmanager: {enabled: false}
+prometheus-pushgateway: {enabled: false}
+prometheus-node-exporter: {enabled: false}
+server:
+  global:
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    evaluation_interval: 5s
+  persistentVolume: {enabled: false}
+  retention: 1d
+  service:
+    type: NodePort
+    nodePort: 30090
+  resources:
+    limits: {memory: 768Mi}
