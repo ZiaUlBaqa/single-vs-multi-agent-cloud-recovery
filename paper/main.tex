@@ -263,13 +263,14 @@ complexity.
 \label{sec:background}
 
 Modern cloud applications run as many small containerised services orchestrated by a platform such
-as Kubernetes~\cite{kubernetes}. This brings flexibility but also many ways to fail. Three families
-of faults are common in practice and are the focus of this work. A \emph{crash fault} occurs when a
-service process or pod terminates unexpectedly. A \emph{resource fault} occurs when a container
-exhausts a resource such as memory and is throttled or killed. A \emph{network fault} occurs when
-connectivity between services is delayed, lossy or severed. Each fault leaves a different signature
-in the monitoring data, and a correct repair for one family can be harmful or useless for another.
-Handling such events well is the daily work of site reliability engineering~\cite{beyer2016}.
+as Kubernetes~\cite{kubernetes}. This brings flexibility but also many ways to fail. The three
+common types of faults are as follows. A \emph{crash fault} occurs when a service process or pod
+terminates unexpectedly. A \emph{resource fault} happens when a container runs out of something it
+needs, usually memory, and gets slowed down or killed. A \emph{network fault} happens when services
+cannot talk to each other properly, because messages arrive late, get lost or stop arriving
+altogether. Each type shows up differently in the monitoring data, and the fix for one type may do
+nothing for another, or even make things worse. Dealing with these problems is a normal part of the
+day for site reliability engineers~\cite{beyer2016}.
 
 A self-adaptive system monitors itself and its environment and changes its own behaviour to keep
 meeting its goals. Automated fault recovery is a closed loop of four steps: \emph{detect} that
