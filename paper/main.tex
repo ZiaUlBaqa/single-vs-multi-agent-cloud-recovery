@@ -18,7 +18,7 @@
 \begin{document}
 
 \title{Single-Agent vs.\ Multi-Agent LLM Systems for Automated Cloud Fault Recovery:
-A Research Proposal and a Reproduction of MyAntFarm.ai}
+A Reproduction of MyAntFarm.ai and a First Kubernetes Study}
 
 \author{Muhammad Zia Ul Baqa, Jawad Ali Kharal, Basharat Hussain$^{*}$%
 \thanks{Muhammad Zia Ul Baqa and Jawad Ali Kharal are with the Department of Computer Science,
@@ -33,12 +33,12 @@ Pakistan.}%
 \begin{abstract}
 Cloud providers are increasingly handing incident response to AI agents so that recovery is faster
 and does not depend on an on-call engineer. A basic design decision follows: should one agent handle
-detection, diagnosis and repair, or should the job be split across specialised agents? We propose a
-controlled comparison of a single-agent and a multi-agent recovery setup on the same Kubernetes test
+detection, diagnosis and repair, or should the job be split across specialised agents? We compare
+a single-agent and a multi-agent recovery setup on the same Kubernetes test
 environment, with the same injected faults and the same two metrics, recovery time and recovery
-accuracy. As a first step we reproduced the closest existing single-versus-multi-agent study,
+accuracy. We first reproduced the closest existing single-versus-multi-agent study,
 MyAntFarm.ai. The published decision-quality scores reproduce exactly (0.400 for the single agent,
-0.692 for the multi-agent pipeline), but inspection of the code shows that the multi-agent actions
+0.692 for the multi-agent pipeline), but the code shows that the multi-agent actions
 are hardcoded, so its score does not depend on the model. We then ran a four-condition ablation with
 TinyLlama 1.1B and Qwen2.5 3B in which every condition generates its own actions from the same
 context and is parsed in the same way. Splitting one set of instructions over three sequential calls
@@ -46,9 +46,9 @@ did not change decision quality for either model (Qwen2.5: 0.755 vs.\ 0.749, $p=
 latency rose by a factor of 3.1 to 3.4 and token use by 3.3 to 3.8. The single agent's poor score
 in the original study comes mostly from a parser that threw away answers in the wrong format. Two
 blind raters scored one call and three calls the same. For Qwen2.5, their scores did not track
-decision quality ($\rho=-0.08$), so the metric needs a human check at that size. These results shape the design
-of the Kubernetes study, which we specify in full: system design, fault scenarios, experimental
-protocol, statistical analysis plan and threats to validity.
+decision quality ($\rho=-0.08$), so the metric needs a human check at that size. In 63 runs on a live
+cluster with Qwen2.5 3B, the single agent recovered 14 of 25 runs and the multi-agent
+setup 8 of 23, at about three times the model calls. Neither fixed a bad rollout.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -95,7 +95,7 @@ also appear to succeed when the platform heals itself, for example when Kubernet
 pod. A fair study therefore needs the same model, observations, instructions and scoring for both
 designs, and a control in which no agent acts. Recovery must also be judged on two measures at once.
 A design that applies the right fix only after a long delay, or one that acts quickly but applies
-the wrong fix, does not solve the operator's problem. The comparison proposed here therefore records
+the wrong fix, does not solve the operator's problem. The comparison in this paper therefore records
 both how long recovery takes and whether the applied fix was correct, for every run of every design.
 None of the studies we reviewed meets all of these conditions, and this is the gap that the
 present paper sets out to close.
@@ -112,7 +112,8 @@ the run, and read the code to understand the results. We then ran a controlled e
 models in which the single-agent and multi-agent setups get the same context and instructions
 and differ only in how the instructions are split across calls, and checked the scoring metric
 against blind human ratings. The original advantage does not come from decomposition, and these
-findings set the controls for the Kubernetes study we propose (Fig.~\ref{fig:overview}).
+findings set the controls for the Kubernetes study, of which we report a first run
+(Fig.~\ref{fig:overview}).
 
 This paper makes six contributions. First, it presents a controlled design for comparing single
 and multi-agent recovery on Kubernetes (Sections~\ref{sec:method}--\ref{sec:stats}). Second, it
@@ -127,7 +128,7 @@ reports a first, reduced run of the Kubernetes study on a live cluster (Section~
 The rest of this paper is organised as follows. Section~\ref{sec:related} reviews related work and
 states the research question and objectives. Section~\ref{sec:background} gives background on cloud
 faults, self-adaptive recovery and LLM agents. Sections~\ref{sec:method} to~\ref{sec:stats} present
-the proposed methodology, system design, experimental protocol and statistical analysis plan.
+the methodology, system design, experimental protocol and statistical analysis plan.
 Section~\ref{sec:repro} describes the reproduction and ablation setup, and Section~\ref{sec:results}
 reports the results. Section~\ref{sec:discussion} discusses the findings, revisits the weaknesses we
 identified in the original study and covers threats to validity and limitations, and
@@ -202,12 +203,12 @@ Section~\ref{sec:conclusion} concludes.
 % ---------- proposed study ----------
 \node[box, fill=pB, draw=pB, text=white, minimum width=187mm, text width=182mm, minimum height=11mm,
       font=\normalsize] (ks) at (9.6,-6.75)
-  {\textbf{Proposed Kubernetes study:}\; single agent vs.\ multi-agent vs.\ no-agent control,
+  {\textbf{Kubernetes study:}\; single agent vs.\ multi-agent vs.\ no-agent control,
    measured by recovery time and accuracy};
 \draw[arr, pB] (f3.south) -- (f3.south |- ks.north);
 \end{tikzpicture}}
 \caption{Overview of the study. The reproduction, the ablation and the human rating share one
-scoring and statistics pipeline. Their findings set the controls for the proposed closed-loop study
+scoring and statistics pipeline. Their findings set the controls for the closed-loop study
 on Kubernetes.}
 \label{fig:overview}
 \end{figure*}
@@ -238,7 +239,7 @@ advantage does not come from decomposition. No controlled, side-by-side comparis
 designs in closed-loop cloud fault recovery appears to exist. Without one, practitioners cannot tell
 whether the extra calls, tokens and coordination code of a multi-agent pipeline buy faster or more
 correct recovery, or whether a single well-instructed agent would do as well at lower cost. Gaps L1
-to L3 therefore matter to the teams that operate cloud services as much as to researchers. The proposed design
+to L3 therefore matter to the teams that operate cloud services as much as to researchers. Our design
 answers each gap directly. For L1, both setups share the same model, cluster, faults, observations,
 action space and harness code, so only the agent structure differs. For L2, faults are injected into
 a live Kubernetes cluster and the agents apply real repairs. For L3, recovery time and recovery
@@ -312,7 +313,7 @@ action in one pass & Alert, diagnosis and action call in one structured reply \\
 \end{table*}
 
 \begin{table*}[t]
-\caption{Planned fault scenarios, injection method, observable signature and accepted remediation.}
+\caption{Fault scenarios, injection method, observable signature and accepted remediation.}
 \label{tab:faults}
 \centering
 \small
@@ -333,19 +334,18 @@ identify the network cause \\
 \end{tabular}
 \end{table*}
 
-\section{Proposed Methodology}
+\section{Methodology}
 \label{sec:method}
 
-We will run a local Kubernetes cluster with kind~\cite{kind}, which runs cluster nodes as Docker
-containers and needs no paid cloud infrastructure. Prometheus will collect live metrics from the
+We run a local Kubernetes cluster with kind~\cite{kind}, which runs cluster nodes as Docker
+containers and needs no paid cloud infrastructure. Prometheus collects live metrics from the
 cluster (CPU, memory, error rates, latency), which is the same information both agent setups use to
-notice that something is wrong. Chaos Mesh~\cite{chaosmesh} will inject controlled, repeatable
-failures, and deliberate misconfigurations will be applied through ordinary Kubernetes manifests, as
+notice that something is wrong. Chaos Mesh~\cite{chaosmesh} injects controlled, repeatable
+failures, and deliberate misconfigurations are applied through ordinary Kubernetes manifests, as
 explained in Section~\ref{sec:design}.
 
-Both setups use the same open-source model. A hosted free-tier API such as Groq is one option; a
-local model served by Ollama~\cite{ollama} is the other, and the reproduction showed that a 3B model
-runs at usable speed on our hardware. Both setups are implemented in the same harness code rather
+Both setups use the same open-source model, Qwen2.5 3B, served locally by Ollama~\cite{ollama}. The
+reproduction showed that a model of this size runs at usable speed on our hardware. Both setups are implemented in the same harness code rather
 than with a framework for only one of them, so that framework prompts and retry logic cannot differ
 between them. The single agent does everything in one go: it looks at the metrics, works out what
 probably went wrong and sends back the fix in a single structured reply. The multi-agent setup splits
@@ -365,13 +365,13 @@ ground-truth cause of each injected failure. Two secondary measures are also rec
 diagnosis accuracy, that is, whether the agents flagged the right service and named the real cause,
 and cost, measured as model calls and tokens per run.
 
-We expect one of three outcomes: the multi-agent setup clearly performs better; the two setups
+Before the run we expected one of three outcomes: the multi-agent setup clearly performs better; the two setups
 perform about the same and splitting the work is not worth the extra complexity; or the multi-agent
-setup is slower because of coordination overhead. The reproduction and ablation in this paper point
-towards the second or third outcome for decision quality, but they cover a single scenario and no
-executed repairs, so the question remains open for closed-loop recovery.
+setup is slower because of coordination overhead. The reproduction and ablation in this paper pointed
+towards the second or third outcome for decision quality, but they covered a single scenario and no
+executed repairs, so the question was still open for closed-loop recovery.
 
-\section{Proposed System Design}
+\section{System Design}
 \label{sec:design}
 
 Fig.~\ref{fig:setups} shows the two recovery setups. In both, Prometheus metrics and Kubernetes
@@ -410,7 +410,7 @@ context, which is itself a difference between conditions (Section~\ref{sec:res-d
 agent receives the same observations and the same instructions combined in one prompt and returns
 the same fields.
 
-Table~\ref{tab:faults} lists the planned scenarios. For a fault to be useful here, two things must
+Table~\ref{tab:faults} lists the scenarios. For a fault to be useful here, two things must
 hold: one of the allowed actions has to be able to fix it, and the system must not fix itself. That
 is why S1 and S2 are injected as bad settings in the deployment manifest instead of short chaos
 experiments. A bad setting stays broken until an agent does something about it. S3 is injected with Chaos
@@ -421,13 +421,12 @@ is not adjusted afterwards.
 
 Both setups may call only a small whitelist of actions: roll back a deployment, restart a
 deployment, scale a deployment, change a resource limit and delete a named pod. All other commands
-are rejected. The agents run with Kubernetes role-based access control limited to a single test
-namespace, and a human-controlled kill switch stops the loop at any time.
+are rejected by the harness, as is any action outside the single test namespace. The cluster is a
+disposable local one, and the operator can stop the loop at any time.
 
 Both setups use the same model with the same temperature, maximum output length, seed policy and
-retry rule. Time spent waiting on a rate limit is logged separately from model time, because a
-three-call design hits a rate limit sooner than a one-call design and would otherwise be penalised
-for the provider's policy rather than its own behaviour.
+retry rule. The model runs locally, so no rate limit can slow a three-call design more than a
+one-call design.
 
 \section{Experimental Protocol}
 
@@ -477,10 +476,9 @@ removes the real cause and the system stays healthy for a fixed observation wind
 check passes. It gets 0.5 if the system recovers but does not stay healthy for the whole window, or
 if only one cause of a compound fault is fixed. A wrong or harmful fix gets 0. Detection and diagnosis accuracy are binary.
 
-We plan 20 repetitions per scenario and setup, giving 240 runs (4 scenarios $\times$ 3 setups
-including the no-agent control $\times$ 20), with a per-run timeout of 300~s. With 20 runs per group a
-two-sided rank test has about 80\% power only for large effects, so the repetition count will be
-revisited after a pilot.
+We planned 20 repetitions per scenario and setup, giving 240 runs (4 scenarios $\times$ 3 setups
+including the no-agent control $\times$ 20), with a per-run timeout of 300~s. The first run,
+reported in Section~\ref{sec:res-k8s}, is smaller because each run takes about six minutes.
 
 \section{Statistical Analysis Plan}
 \label{sec:stats}
@@ -493,7 +491,7 @@ $T_{\mathrm{rec}}$. We also report the mean recovery accuracy and how many fixes
 Means, and the differences between setups, come with percentile bootstrap
 intervals~\cite{efron1979}.
 
-Some runs will hit the timeout, so their true recovery time is unknown. Kaplan--Meier
+Some runs hit the timeout, so their true recovery time is unknown. Kaplan--Meier
 curves~\cite{kaplan1958} and a log-rank test can handle such runs, and we use them to compare
 recovery times. For the runs that did recover, we also apply the Mann--Whitney $U$
 test~\cite{mann1947}. The three-level accuracy score has many ties, so setups are compared on it with
@@ -879,8 +877,8 @@ does not improve quality.
 
 The harmful flag did not work. Between them, the raters flagged 8 TinyLlama lists and 13 Qwen2.5
 lists, but they agreed on just one ($\kappa=-0.22$ for both models). We therefore draw no conclusion
-about safety from it. The planned study will fix harmful actions in advance as a closed list, such
-as deleting data, scaling to zero or restarting unrelated services. With only seven lists per cell and one scenario, these ratings check
+about safety from it. The Kubernetes study therefore fixes harmful actions in advance as a closed list
+(Section~\ref{sec:res-k8s}). With only seven lists per cell and one scenario, these ratings check
 the metric rather than compare the conditions.
 
 \subsection{Closed-Loop Recovery on Kubernetes}
@@ -895,7 +893,8 @@ We changed the harness after a 12-run pilot, mainly to fix how observations and 
 and the pilot runs are not used here. Because each run takes about six minutes, we stopped at 63 runs
 instead of the 240 planned: 25 with the single agent, 23 with the multi-agent setup and 15 with no
 agent. That gives five to seven runs per scenario for each agent setup and three or four for the
-control.
+control. With so few runs we leave out the plot of recovery time against accuracy, and failed runs
+were classified from the logged diagnoses and actions.
 
 \begin{figure}[t]
 \centering
@@ -962,14 +961,14 @@ parser. When both conditions generate their own actions from the same context an
 same way, decomposition makes no measurable difference to decision quality with either model, and
 costs three to four times the latency and tokens.
 
-This does not settle the question for closed-loop recovery. There, agents act on a live system,
-observe the result and may need to correct course, and a narrower role may help a model choose a
-safe action or recover from a wrong one. The ablation does sharpen what the Kubernetes study must
-control: equal context for every agent, one harness and parser for both setups, a single agent that
-is asked for the same structured fields as the multi-agent chain, separate accounting of rate-limit
-waiting, and a no-agent control. If the two setups then perform about the same, a practitioner can
-choose the simpler single-agent design. If the multi-agent setup is slower, the timing decomposition
-and cost measures will show whether the cost lies in coordination.
+The Kubernetes run carries this over to closed-loop recovery, where agents act on a live system
+and see what their actions do. A narrower role could have helped a small model pick a safe action.
+It did not. The multi-agent setup recovered fewer runs, took more harmful actions and used about
+three times as many calls. The bad rollout shows where it goes wrong. The Diagnoser named the
+cause in four of five runs, and the Actor still did not fix it. Knowing the cause and choosing the
+right action are separate steps, and passing the diagnosis to another agent did not connect them.
+The run covers one 3B model and a few runs per scenario. It shows that splitting the work did not
+help here, not that it never can. A stronger model is the first thing to test next.
 
 Before the run we listed five candidate weaknesses of the original study. Each is now confirmed,
 revised or rejected.
@@ -999,7 +998,7 @@ run gives $p\approx10^{-51}$ with Cliff's $\delta=1$, because both conditions ha
 DQ. Such values say nothing about practical certainty. Rank tests, bootstrap intervals and several
 scenarios are needed, as specified in Section~\ref{sec:stats}.
 
-Four threats to validity apply to both the ablation and the planned study.
+Four threats to validity apply to both the ablation and the Kubernetes study.
 
 \textbf{Internal validity.} How an agent behaves depends on how its prompt is worded. If one setup got a better-tuned prompt, it
 could win for reasons that have nothing to do with architecture. In the ablation, A2 and A3 use
@@ -1008,10 +1007,10 @@ frozen before any run. Output parsing is a second source of bias, as Section~\re
 one parser is used for all conditions and raw output is kept so that parsing can be audited.
 
 \textbf{Construct validity.} DQ only counts keywords and token overlap with a single reference
-sentence, and longer actions score higher. Recovery time and recovery accuracy in the planned study
+sentence, and longer actions score higher. Recovery time and recovery accuracy in the Kubernetes study
 are stand-ins too, because the health check can pass while a hidden problem is still there. To
 reduce this risk we use human ratings, a ground truth fixed in advance, an observation window after
-recovery and a manual read of every failed run.
+recovery and a classification of every failed run.
 
 \textbf{External validity.} The ablation covers one synthetic scenario and two small models running
 locally on a single machine without a GPU. Bigger models, other scenarios or a closed loop could
@@ -1019,19 +1018,19 @@ give different results. Latency also depends on the hardware and on whether call
 one after another.
 
 \textbf{Conclusion validity.} With 116 trials per condition, the ablation can pick up DQ differences
-of a few hundredths. The Kubernetes study will have fewer runs, so we report intervals and
+of a few hundredths. The Kubernetes run has only five to seven per cell, so we report intervals and
 effect sizes and say plainly when a result is inconclusive.
 
 Beyond these threats, the reproduction covers one scenario, two small models and decision support
-only. The Kubernetes study is limited to four fault types, one model family, a small cluster and a
+only. The Kubernetes study is limited to four fault types, one model, a small cluster and a
 modest number of runs, and does not study long-running incidents, cascades across many services or
 human approval of actions.
 
-The reproduction scripts, ablation runner, raw outputs of every trial, analysis code, rating sheets
+The reproduction scripts, ablation runner, Kubernetes harness, raw outputs of every trial, analysis code, rating sheets
 and exact software and model versions are available at
 \url{https://github.com/ZiaUlBaqa/single-vs-multi-agent-cloud-recovery}.
 Seeds are fixed for every model call in the ablation, and the reproduced C1 values match the
-original exactly. The planned agents act only inside a disposable namespace on a local cluster, so
+original exactly. The agents act only inside a disposable namespace on a local cluster, so
 no external or production system is touched, and no personal data is used.
 
 \section{Conclusion}
@@ -1043,8 +1042,10 @@ single-agent parser rather than from decomposition. In a controlled ablation wit
 sequential calls matched one call carrying the same instructions in decision quality while taking
 three to four times as long. Blind human ratings agreed that the two structures produce output of
 equal quality. However, decision quality is sensitive to parsing, and for the stronger model it did
-not track human judgement, so claims about architecture need human checks. We used these lessons to design the closed-loop comparison on Kubernetes, which will judge both
-setups on recovery time and recovery accuracy.
+not track human judgement, so claims about architecture need human checks. A first closed-loop run
+on Kubernetes pointed the same way. With a 3B model the single agent recovered more faults than the
+three-agent setup at about a third of the calls, and neither fixed a bad rollout. The run is small,
+so it should be repeated with more runs and a stronger model.
 
 \begin{thebibliography}{99}
 
