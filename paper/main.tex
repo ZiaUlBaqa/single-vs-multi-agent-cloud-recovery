@@ -910,9 +910,9 @@ were classified from the logged diagnoses and actions.
   legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south, legend columns=3, draw=none},
   tick label style={font=\footnotesize}, label style={font=\footnotesize},
 ]
-\addplot[fill=black!75, draw=black] coordinates {(S1,0) (S2,71) (S3,100) (S4,60)};
-\addplot[fill=black!35, draw=black] coordinates {(S1,0) (S2,0) (S3,100) (S4,17)};
-\addplot[fill=white, draw=black] coordinates {(S1,0) (S2,0) (S3,100) (S4,0)};
+\addplot[fill={rgb,255:red,31;green,78;blue,121}, draw=black] coordinates {(S1,0) (S2,71) (S3,100) (S4,60)};
+\addplot[fill={rgb,255:red,224;green,138;blue,43}, draw=black] coordinates {(S1,0) (S2,0) (S3,100) (S4,17)};
+\addplot[fill=black!18, draw=black] coordinates {(S1,0) (S2,0) (S3,100) (S4,0)};
 \legend{Single agent, Multi-agent, No agent}
 \end{axis}
 \end{tikzpicture}
