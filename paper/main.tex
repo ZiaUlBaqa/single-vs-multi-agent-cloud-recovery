@@ -41,14 +41,13 @@ MyAntFarm.ai. The published decision-quality scores reproduce exactly (0.400 for
 0.692 for the multi-agent pipeline), but the code shows that the multi-agent actions
 are hardcoded, so its score does not depend on the model. We then ran a four-condition ablation with
 TinyLlama 1.1B and Qwen2.5 3B in which every condition generates its own actions from the same
-context and is parsed in the same way. Splitting one set of instructions over three sequential calls
-did not change decision quality for either model (Qwen2.5: 0.755 vs.\ 0.749, $p=0.63$), while
-latency rose by a factor of 3.1 to 3.4 and token use by 3.3 to 3.8. The single agent's poor score
-in the original study comes mostly from a parser that threw away answers in the wrong format. Two
-blind raters scored one call and three calls the same. For Qwen2.5, their scores did not track
-decision quality ($\rho=-0.08$), so the metric needs a human check at that size. In 63 runs on a live
-cluster with Qwen2.5 3B, the single agent recovered 14 of 25 runs and the multi-agent
-setup 8 of 23, at about three times the model calls. Neither fixed a bad rollout.
+context and is parsed in the same way. Dividing the instructions over three sequential calls
+did not improve decision quality for either model (Qwen2.5: 0.755 vs.\ 0.749, $p=0.63$). On the
+contrary, latency rose by a factor of up to 3.4 and token usage by up to 3.8. The single agent's poor
+score in the original study was due to a parser that threw away answers in the wrong format. Two
+blind raters scored one call and three separate calls as the same. During 63 runs on a live cluster
+using Qwen2.5 3B, the single-agent setup recovered 14 of the 25 runs and the multi-agent setup
+recovered 8 of 23 runs, while using almost 3 times more model calls. Neither fixed a bad rollout.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -79,14 +78,14 @@ similar to how a hospital has a triage nurse, a doctor who diagnoses, and a surg
 Builders of AIOps tools already make this choice, but largely on intuition rather than
 evidence.
 
-The choice is not only a matter of accuracy. Every extra agent adds at least one more model call, so
-a multi-agent pipeline uses more tokens, waits longer for answers and reaches token limits
-sooner. During an outage these costs matter a lot. A recovery system that takes three times as long to
-decide may leave a service degraded for minutes longer, and one that is billed per token becomes
-expensive when it runs on every alert. On the other hand, a single agent that is asked to detect,
-diagnose and repair in one pass may lose track of the problem or skip a step, and a narrower role
-may make each step easier for a small model to follow. Which effect wins is an empirical question,
-and it can only be answered by running both designs under the same conditions.
+Accuracy is not the only thing at stake. Each extra agent adds at least one more model call,
+leading to a multi-agent pipeline using more tokens, waiting longer for answers and reaching its
+limit sooner. These costs increase the recovery time a lot. A recovery system that takes longer time
+to run might leave a service unavailable for longer and if billed per token becomes more costly when
+it runs on each alert. Meanwhile, a single agent that is tasked with detecting, diagnosing and
+repairing in one go might lose track of the issue or miss a step, and a narrower role might make
+each step easier for a lightweight model to follow. Which effect wins is an empirical question and
+can only be answered if we run both designs under the same conditions.
 
 Such a comparison is harder to set up fairly than it looks. If the two designs receive different
 context, use different prompts or have their output read by different parsers, any difference in
