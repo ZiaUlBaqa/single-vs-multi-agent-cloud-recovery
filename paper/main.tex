@@ -244,10 +244,10 @@ action space and harness code, so only the agent structure differs. For L2, faul
 a live Kubernetes cluster and the agents apply real repairs. For L3, recovery time and recovery
 accuracy are recorded for every run, with detection and diagnosis accuracy as secondary measures.
 
-These gaps lead to the research question of this study: in case of a failure event in a cloud
-environment, does having one agent deal with the entire recovery process, or having multiple agents
-each working on a separate sub-phase (detection, diagnosis and action), perform better, measured by
-recovery time and recovery accuracy? To answer it, the study has four objectives:
+These gaps bring us to the core question of this study: when a failure hits a cloud environment,
+does it work better to have one agent handle the whole recovery, or to split detection, diagnosis,
+and action across separate agents? We judge both setups on recovery time and accuracy. To get at
+that answer, this study focuses on four objectives:
 \begin{enumerate}
 \item To build two recovery setups on the same test cloud environment: one agent that performs
 detection, diagnosis and repair on its own, and one multi-agent setup in which separate agents each
@@ -263,22 +263,22 @@ complexity.
 \section{Background}
 \label{sec:background}
 
-Modern cloud applications run as many small containerised services orchestrated by a platform such
-as Kubernetes~\cite{kubernetes}. This brings flexibility but also many ways to fail. The three
-common types of faults are as follows. A \emph{crash fault} occurs when a service process or pod
-terminates unexpectedly. A \emph{resource fault} happens when a container runs out of something it
-needs, usually memory, and gets slowed down or killed. A \emph{network fault} happens when services
-cannot talk to each other properly, because messages arrive late, get lost or stop arriving
-altogether. Each type shows up differently in the monitoring data, and the fix for one type may do
-nothing for another, or even make things worse. Dealing with these problems is a normal part of the
-day for site reliability engineers~\cite{beyer2016}.
+Modern cloud applications run as lots of small containerised services on platforms like
+Kubernetes~\cite{kubernetes}. That gives flexibility, though it also creates plenty of ways for
+things to break. Three common faults show up a lot in practice. A \emph{crash fault} is when a
+service process or pod drops out unexpectedly. A \emph{resource fault} happens when a container
+runs out of something, often memory, and either slows down or gets killed off. A \emph{network
+fault} is when services cannot reach each other properly because messages show up late, get
+dropped, or stop getting through at all. Each of these looks different in the monitoring data, and
+fixing one type might not help another, or could actually make things worse. For site reliability
+engineers, dealing with these problems is just part of a normal day~\cite{beyer2016}.
 
-A self-adaptive system monitors itself and its environment and changes its own behaviour to keep
-meeting its goals. Automated fault recovery is a closed loop of four steps: \emph{detect} that
-something is wrong, \emph{diagnose} the cause, \emph{act} to repair it, and \emph{verify} that the
-system has returned to a healthy state. AIOps applies machine learning to these steps, and large
-language models (LLMs) have recently been used to read logs, metrics and traces and propose a root
-cause or a repair~\cite{chen2024rca,zhang2025survey}.
+A self-adaptive system keeps an eye on itself and its surroundings, adjusting its behaviour so it
+can keep meeting its goals. Automated fault recovery works as a four-step loop: first
+\emph{detect} that something is wrong, then \emph{diagnose} the cause, \emph{act} to fix it, and
+finally \emph{verify} that everything is back to normal. AIOps brings machine learning into this
+process, and more recently, people have started using large language models (LLMs) to go through
+logs, metrics, and traces to suggest root causes or fixes~\cite{chen2024rca,zhang2025survey}.
 
 An LLM agent wraps a language model with instructions and, optionally, tools it can call and a loop
 in which it observes results and decides what to do next~\cite{yao2023react}. A system can use a
@@ -344,18 +344,18 @@ failures, and deliberate misconfigurations are applied through ordinary Kubernet
 explained in Section~\ref{sec:design}.
 
 Both setups use the same open-source model, Qwen2.5 3B, served locally by Ollama~\cite{ollama}. The
-reproduction showed that a model of this size runs at usable speed on our hardware. Both setups are implemented in the same harness code rather
-than with a framework for only one of them, so that framework prompts and retry logic cannot differ
-between them. The single agent does everything in one go: it looks at the metrics, works out what
-probably went wrong and sends back the fix in a single structured reply. The multi-agent setup splits
-this into three jobs. A Detector spots that something is off, a Diagnoser works out the likely cause,
-and an Actor picks the fix and applies it.
+reproduction showed that a model of this size runs at usable speed on our hardware. To keep the comparison fair, we implemented both setups inside the same harness code. That way,
+hidden framework prompts or retry logic would not skew the results. In the single-agent version,
+the model handles everything at once: it reads the metrics, figures out what likely went wrong, and
+returns the fix in a single response. The multi-agent setup breaks that workflow across three
+separate roles. A Detector flags that something is off, then a Diagnoser determines the cause and
+finally, an Actor selects and applies the fix.
 
-We run each failure scenario several times on both setups. We also run it with no agent at all: the
-fault goes in and nothing reacts. This control matters because Kubernetes restarts crashed pods by
-itself, and Chaos Mesh faults stop once their time runs out. Without it, an agent could get credit
-for a recovery it had nothing to do with. Apart from the agent structure, the two setups get the
-same model, environment, failures and observations, and they return the same output fields.
+Each failure scenario was run on both setups multiple times. We also ran it with no agent
+involvement, as Kubernetes also restarts crashed pods on its own, and Chaos Mesh faults stop once
+their time runs out. Without this control, an agent would get the credit for a recovery it had
+nothing to do with. Other than being single- or multi-agent, both setups get the same model,
+environment, failures and observations, and they return the same output fields.
 
 The two primary metrics are recovery time and recovery accuracy. Recovery time is the time between
 a failure being injected and the system being confirmed back to a healthy state. Recovery accuracy
@@ -583,32 +583,32 @@ on its pinned Ollama 0.1.32 image with \texttt{tinyllama:latest} (637~MB). For t
 Python 3.13.5, NumPy 2.2.6 and SciPy 1.15.3. Our pre-run draft had planned for an older 4-core
 laptop with 8~GB of RAM. The newer machine changes latency, but it has no effect on DQ.
 
-C2 and C3 differ in more than the number of agents. To pull these differences apart, we wrote one
-runner that calls Ollama directly and used it for four conditions. A0 is a copy of C2, with the same
-prompt, parser and default actions. A1 keeps that prompt but swaps in a common parser with no
-defaults, so A0 against A1 shows what the parser does. A2 is a single call that asks for diagnosis,
-remediation and risk together, so A1 against A2 shows the effect of prompt content. A3 sends the A2
-instructions as three calls in a row (diagnose, plan, assess risk), and A2 against A3 shows the
-effect of decomposition. All four conditions see the full incident context, and all use the same
-model, a temperature of 0.7 and a 512-token output limit. Trial $i$ uses seed $42+i$ in every
-condition, and the order of the conditions inside each trial is shuffled. A0 and A1 share both
-prompt and seed. Their raw outputs matched in all 116 TinyLlama trials, so generation is repeatable.
-Apart from A0, every condition goes through the same parser.
-It takes bulleted or numbered actions and joins a top-level bullet with the indented lines beneath
-it. It drops lines that only repeat the incident telemetry or copy the placeholders from the prompt.
-Scoring uses the upstream DQ scorer without changes, and the published C3 is kept as the reference
-multi-agent condition.
+C2 and C3 differ in more than the number of agents. To separate these differences, we built a single runner that calls Ollama directly and ran four
+conditions through it. A0 copies C2, using the same prompt, parser, and default actions. A1 keeps
+that prompt but swaps in a shared parser without defaults, so comparing A0 to A1 isolates what the
+parser does. A2 makes a single call asking for diagnosis, remediation, and risk together, letting
+A1 vs.\ A2 show the impact of prompt content. A3 splits those A2 instructions into three
+back-to-back calls (diagnose, plan, assess risk), so comparing A2 and A3 shows the effect of
+decomposition. All four conditions get the full incident context and share the same model, a 0.7
+temperature, and a 512-token output limit. Trial $i$ uses seed $42+i$ across every condition, with
+the condition order shuffled inside each trial. A0 and A1 share both prompt and seed. Their raw
+outputs matched across all 116 TinyLlama trials, confirming that generation is repeatable. Except
+for A0, every condition runs through the same parser. It grabs bulleted or numbered actions and
+merges top-level bullets with the indented lines underneath. It also strips out lines that just
+repeat incident telemetry or copy prompt placeholders. For scoring, we use the upstream DQ scorer
+as-is and keep the published C3 as the reference multi-agent condition.
 
 We ran 116 trials per condition with two models: TinyLlama 1.1B on the upstream Ollama 0.1.32, and
 Qwen2.5 3B Instruct~\cite{qwen2025} (Q4\_K\_M GGUF from the official release, SHA-256 verified) on
 Ollama 0.5.7. The two runs took 2~h~3~min and 3~h~19~min, with no failed model calls.
 
-We ran into a few practical problems. As the README warns, the model has to be pulled into the
-Ollama container before any trial. If it is not, every call falls back, so we did this before the
-first test. The pipeline does not keep raw output, and when C2 fails to parse it quietly swaps in
-default actions. Our ablation runner therefore saves the raw output of every call. We skipped the
-README's manual \texttt{docker cp} scoring step because we rescored on the host with the same
-scorer. Pulling \texttt{qwen2.5:3b} inside Docker kept failing with TLS handshake timeouts, so we
+We ran into a few practical issues along the way. Just as the README warns, the model has to be
+pulled into the Ollama container before starting any trial. Otherwise, every call falls back, so we
+handled that before our first test. Also, the pipeline does not save raw outputs, and whenever C2
+fails to parse, it quietly plugs in default actions. To get around that, our ablation runner saves
+the raw output from every single call. We also skipped the README's manual \texttt{docker cp}
+scoring step and just rescored on the host using the same scorer. Finally, pulling
+\texttt{qwen2.5:3b} inside Docker kept failing with TLS handshake timeouts, so we went ahead and
 imported the official GGUF release instead. Ollama 0.5.7 also ignored the chat template stored in
 the GGUF file. Left alone, Qwen2.5 would have received raw, unformatted prompts, so we set the
 ChatML template by hand. Finally, the common parser was revised twice
@@ -666,14 +666,15 @@ each point again after the run. The arithmetic is correct:
 $0.40+0.30\times0.007+0.30\times0.003=0.403$ for C2 and $0.40+0.30\times0.557+0.30\times0.417=0.692$
 for C3. The other six checks turned up problems.
 
-The paper counts 2 actionable C2 trials out of 115. The README sample output shows 1 out of 116, and
-our run gave 0 out of 116. The standard deviation of the C2 DQ is just as inconsistent: 0.023 in the
-paper, 0.033 in the README and 0.000 in our run. The paper says it dropped one C2 outlier, leaving
-115 trials, yet it reports $t(230)$ and $F(2,345)$. Those degrees of freedom only work if nothing
-was dropped. The run times disagree a little too, with 25--30~min in the paper and 30--40~min in the
-README. Before the run we had argued that the rate limit alone would take about 46~min. That was our
-mistake, since the limit is applied once per trial request. Our full run took 30.7~min, which fits
-both sources.
+The paper lists 2 actionable C2 trials out of 115, while the README sample output shows 1 out of
+116 and our own run gave 0 out of 116. The standard deviation for C2 DQ is just as inconsistent:
+0.023 in the paper, 0.033 in the README, and 0.000 in our run. On top of that, the paper claims it
+dropped one C2 outlier to leave 115 trials, yet it still reports $t(230)$ and $F(2,345)$. Those
+degrees of freedom only work if no trials were dropped. Even the run times do not quite line up,
+with 25--30~min in the paper compared to 30--40~min in the README. Before starting, we assumed the
+rate limit alone would stretch the run to around 46~min. That was a mistake on our end, since the
+limit only kicks in once per trial request. Our full run finished in 30.7~min, which actually lines
+up with both sources.
 
 The README says the pipeline is fully deterministic. Temperature is 0.7, though, and no seed reaches
 the model. C1 is deterministic only because it comes from a seeded random generator, and C3 only
@@ -813,14 +814,14 @@ and A1 sit at the same latency because they come from the same model output.}
 \label{fig:tradeoff}
 \end{figure}
 
-The first analysis looks at parsing. After reading the raw output we changed the common parser
-twice, and both times we re-parsed the saved text instead of running the models again. The first
-version treated restated telemetry (``Current deployment: v2.4.0'') and copied placeholders
-(``[action 1]'') as actions. The telemetry line contains ``v2.'', so it earned full specificity, and
-TinyLlama's A1 rose to 0.547 with 74 actionable trials. The second problem came from Qwen2.5, which
-often writes each action as a bold heading with indented ``Action:'' and ``Command:'' lines below
-it. When we counted every line as its own action and kept only the first three, later actions were
-lost in 51 of 116 A3 trials. This created a false A3 deficit of $-0.032$ [$-0.050$, $-0.014$]
+Our first analysis focuses on parsing. After checking the raw outputs, we tweaked the common parser
+twice and simply re-parsed the saved text instead of running the models all over again. The first
+version mistakenly treated restated telemetry (``Current deployment: v2.4.0'') and copied
+placeholders (``[action 1]'') as real actions. Because that telemetry line contained ``v2.'', it
+got full specificity, pushing TinyLlama's A1 up to 0.547 with 74 actionable trials. The second
+issue showed up with Qwen2.5, which tends to format each action as a bold heading with indented
+``Action:'' and ``Command:'' lines underneath. Since we counted every single line as its own action
+and only kept the first three, we ended up losing later actions in 51 out of 116 A3 trials. This created a false A3 deficit of $-0.032$ [$-0.050$, $-0.014$]
 ($p=0.013$). Once sub-points were merged into their heading, the deficit went away ($-0.007$,
 $p=0.63$). If one parsing rule can make a significant result appear or disappear, DQ on its own is
 too fragile to back claims about agent architecture.
@@ -883,17 +884,18 @@ the metric rather than compare the conditions.
 \subsection{Closed-Loop Recovery on Kubernetes}
 \label{sec:res-k8s}
 
-We then ran a first, reduced version of the Kubernetes study. The test application has a frontend,
-a backend with two replicas and a load generator sending 10 requests per second, all on a
-single-node kind cluster. Both setups used Qwen2.5 3B at temperature 0.7 and could take at most
-three actions per run. A run counted as recovered when all pods were ready, the error rate was below
-5\% and p95 latency was back near its baseline for three samples in a row. The timeout was 300~s.
-We changed the harness after a 12-run pilot, mainly to fix how observations and actions were read,
-and the pilot runs are not used here. Because each run takes about six minutes, we stopped at 63 runs
-instead of the 240 planned: 25 with the single agent, 23 with the multi-agent setup and 15 with no
-agent. That gives five to seven runs per scenario for each agent setup and three or four for the
-control. With so few runs we leave out the plot of recovery time against accuracy, and failed runs
-were classified from the logged diagnoses and actions.
+Next, we ran a smaller, initial version of the Kubernetes study. The test app includes a frontend,
+a two-replica backend, and a load generator sending 10 requests per second, all running on a
+single-node kind cluster. Both setups used Qwen2.5 3B at a 0.7 temperature and could take up to
+three actions per run. We counted a run as recovered once all pods were ready, the error rate
+dropped below 5\%, and p95 latency returned near baseline for three samples in a row, with a
+300~s timeout. After a 12-run pilot, we updated the harness, mostly to fix how it read observations
+and actions, so those pilot runs are not included here. Since each run takes roughly six minutes,
+we wrapped up at 63 runs instead of the planned 240: 25 for the single agent, 23 for the
+multi-agent setup, and 15 with no agent. That works out to five to seven runs per scenario for each
+agent setup, and three or four for the control. With a sample this small, we skipped the
+recovery-time-versus-accuracy plot and classified failed runs using the logged diagnoses and
+actions.
 
 \begin{figure}[t]
 \centering
@@ -953,21 +955,22 @@ three times as many calls and did not improve the outcome. Here it made the outc
 
 \section{Discussion}
 \label{sec:discussion}
-The reproduction changes how the original study should be read. Its central claim, that multi-agent
-orchestration gives far better recommendations than a single call, rests on a comparison between a
-fixed list of correct actions and a single-agent pipeline whose output was mostly discarded by its
-parser. When both conditions generate their own actions from the same context and are parsed the
-same way, decomposition makes no measurable difference to decision quality with either model, and
-costs three to four times the latency and tokens.
+Our reproduction really changes how we should read the original study. Its main claim, that
+multi-agent orchestration gives much better recommendations than a single call, actually rests on
+comparing a fixed list of correct actions against a single-agent pipeline whose parser threw away
+most of its outputs. Once both conditions generate their own actions from the same context and use
+the same parser, splitting the work does not make any measurable difference to decision quality
+for either model, and it ends up costing three to four times more in latency and tokens.
 
-The Kubernetes run carries this over to closed-loop recovery, where agents act on a live system
-and see what their actions do. A narrower role could have helped a small model pick a safe action.
-It did not. The multi-agent setup recovered fewer runs, took more harmful actions and used about
-three times as many calls. The bad rollout shows where it goes wrong. The Diagnoser named the
-cause in four of five runs, and the Actor still did not fix it. Knowing the cause and choosing the
-right action are separate steps, and passing the diagnosis to another agent did not connect them.
-The run covers one 3B model and a few runs per scenario. It shows that splitting the work did not
-help here, not that it never can. A stronger model is the first thing to test next.
+The Kubernetes run extends this to closed-loop recovery, where agents act on a live system and
+watch how their actions play out. A narrower role might have helped a small model pick safer
+actions, but it did not. The multi-agent setup recovered fewer runs, took more harmful actions,
+and used about three times as many calls. The bad rollout shows right where things break down.
+Even though the Diagnoser spotted the cause in four out of five runs, the Actor still failed to
+fix it. Knowing the cause and picking the right fix are two separate steps, and handing a
+diagnosis off to another agent did not bridge that gap. Since this run only covers one 3B model and
+a few runs per scenario, it shows that splitting the work did not help here, not that it never
+can. Testing a stronger model is the obvious next step.
 
 Before the run we listed five candidate weaknesses of the original study. Each is now confirmed,
 revised or rejected.
